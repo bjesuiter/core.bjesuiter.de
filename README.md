@@ -43,7 +43,7 @@ and the Cloudflare Vite plugin v2. Worker settings live in `cloudflare.config.ts
    The verified login is https://coresvc.bjesuiter.deno.net/login. Its form
    uses email, password and Login with the password visibility control.
    The Deno-owned hostname cannot be repointed through your zone.
-   Confirm the intended custom hostname (candidate core.bjesuiter.de),
+   Confirm the intended custom hostname (core.bjesuiter.de),
    Cloudflare account and active zone. Export existing DNS records, TTLs,
    proxy status, routing rules and Deno domain mapping. Lower applicable TTLs
    a day ahead. Keep Deno running throughout the rollback window.
@@ -74,16 +74,13 @@ and the Cloudflare Vite plugin v2. Worker settings live in `cloudflare.config.ts
 
    DDNS uses per-service tokens in Turso. The legacy authenticated SDK demo
    /dev/cf optionally uses CLOUDFLARE_DDNS_API_TOKEN. WORKER_VERSION is optional
-   display metadata. Restrict /utils/register-root at the edge before exposing
-   the service. This legacy public bootstrap URL writes on GET. Do not visit
-   it for an existing database. Restrict /dev/* as appropriate.
+   display metadata. The bootstrap route /utils/register-root is disabled outside local development. Restrict /dev/* as appropriate.
 5. Run the tests, type check and dry run above. After approval run
-   `bun run deploy` in the verified account. No custom domain is committed.
-   To rehearse first, repeat under a distinct Worker name with an isolated
+   `bun run deploy` in the verified account. This attaches core.bjesuiter.de.
+   To rehearse first, repeat under a distinct Worker name and domain with an isolated
    database, disposable DNS zone and test credentials. Confirm login/logout,
    navigation, service forms and a disposable DDNS update there.
-6. In Workers & Pages → coresvc → Settings → Domains & Routes → Add →
-   Custom Domain, enter the agreed hostname. Resolve conflicting DNS records
+6. Verify core.bjesuiter.de in Workers & Pages → coresvc → Settings → Domains & Routes. Resolve conflicting DNS records
    only during the approved window after recording them. Wait for active TLS.
    Bypass caches for dynamic pages and APIs. Do not challenge DDNS clients or
    strip Authorization, query strings or User-Agent. Verify GET /login and

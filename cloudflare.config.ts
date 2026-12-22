@@ -6,6 +6,7 @@ export default defineConfig(({ mode }) => ({
     entrypoint: "@tanstack/react-start/server-entry",
     compatibilityDate: "2026-05-01",
     compatibilityFlags: ["nodejs_compat"],
+    domains: ["core.bjesuiter.de"],
     workersDev: false,
     previewUrls: false,
     env: {

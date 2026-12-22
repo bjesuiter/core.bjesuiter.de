@@ -155,6 +155,8 @@ async function check(path, status, body, headers) {
 }
 try {
   assert.match(await check("/login", 200), /Login to continue/);
+  await check("/utils/register-root", 404);
+  await check("/utils/register-root", 404, "test");
   await check("/home", 303);
   await check("/login", 400, new URLSearchParams({ email: "bad" }));
   await check("/ddns/missing", 404);

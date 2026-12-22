@@ -8,6 +8,10 @@ import { Icon } from "../../lib/fresh-iconify/Icon.tsx";
  * Bootstrap the configured Turso root user.
  */
 export default define.page(async (_ctx) => {
+  if (process.env.STAGE !== "local") {
+    return new Response("Not found", { status: 404 });
+  }
+
   const label = process.env.CORE_ROOT_USER_LABEL;
   if (!label) {
     return new Response("CORE_ROOT_USER_LABEL is not set", { status: 500 });
