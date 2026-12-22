@@ -4,7 +4,7 @@ import { db } from "@/lib/db/index.ts";
 import { SessionsTable } from "@/lib/db/schemas/sessions.table.ts";
 import { desc, eq } from "drizzle-orm";
 import { UsersTable } from "@/lib/db/schemas/users.table.ts";
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 import { format } from "date-fns";
 
 const itemsPerPage = 100;
@@ -34,7 +34,7 @@ export default define.page(async (ctx) => {
   ).limit(itemsPerPage).offset(page * itemsPerPage);
 
   return (
-    <div class="flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <Toolbar title="Sessions">
         <NavButton
           href={`?page=${page - 1}`}
@@ -52,7 +52,7 @@ export default define.page(async (ctx) => {
       </Toolbar>
 
       {/* Sessions Table */}
-      <table class="text-left">
+      <table className="text-left">
         <thead>
           <tr>
             <th>Session ID</th>
@@ -64,10 +64,10 @@ export default define.page(async (ctx) => {
         </thead>
         <tbody>
           {sessions.map((session) => (
-            <tr class="">
+            <tr className="">
               <td>{session.sessionId}</td>
               <td>{session.userEmail}</td>
-              <td class="font-mono text-sm">
+              <td className="font-mono text-sm">
                 {format(session.createdAt, "yyyy-MM-dd HH:mm:ss")}
               </td>
               <td>
@@ -75,7 +75,7 @@ export default define.page(async (ctx) => {
                   ? "Your current session"
                   : ""}
               </td>
-              <td class="flex gap-2 p-2">
+              <td className="flex gap-2 p-2">
                 {session.sessionId !== currentSession.id && (
                   <NavButton href={`/sessions/${session.sessionId}/delete`}>
                     Delete

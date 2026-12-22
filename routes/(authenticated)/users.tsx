@@ -3,7 +3,7 @@ import { Toolbar } from "@/components/Toolbar.tsx";
 import { db } from "@/lib/db/index.ts";
 import { UsersTable } from "@/lib/db/schemas/users.table.ts";
 import { asc } from "drizzle-orm";
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 
 // TODO: merge with main users KV
 // interface User {
@@ -23,28 +23,28 @@ export default define.page(async (_ctx) => {
   ).limit(100).offset(0);
 
   return (
-    <div class="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <Toolbar
         title="Platform Users"
         actionsSlotRight={<NavButton href="/users/add">Add User</NavButton>}
       />
 
-      <table class="min-w-full border-collapse border border-gray-300 ">
+      <table className="min-w-full border-collapse border border-gray-300 ">
         <thead>
           <tr>
-            <th class="border border-gray-300 px-2 py-1 text-left">ID</th>
-            <th class="border border-gray-300 px-2 py-1 text-left">Email</th>
-            <th class="border border-gray-300 px-2 py-1 text-left">Label</th>
-            <th class="border border-gray-300 px-2 py-1 text-left">Actions</th>
+            <th className="border border-gray-300 px-2 py-1 text-left">ID</th>
+            <th className="border border-gray-300 px-2 py-1 text-left">Email</th>
+            <th className="border border-gray-300 px-2 py-1 text-left">Label</th>
+            <th className="border border-gray-300 px-2 py-1 text-left">Actions</th>
           </tr>
         </thead>
         <tbody>
           {users.map((user, idx) => (
             <tr key={user.id ?? idx}>
-              <td class="border border-gray-300 px-2 py-1">{user.id}</td>
-              <td class="border border-gray-300 px-2 py-1">{user.email}</td>
-              <td class="border border-gray-300 px-2 py-1">{user.label}</td>
-              <td class="border border-gray-300 px-2 py-2 flex gap-2">
+              <td className="border border-gray-300 px-2 py-1">{user.id}</td>
+              <td className="border border-gray-300 px-2 py-1">{user.email}</td>
+              <td className="border border-gray-300 px-2 py-1">{user.label}</td>
+              <td className="border border-gray-300 px-2 py-2 flex gap-2">
                 <NavButton href={`/users/${user.email}/edit`}>Edit</NavButton>
                 <NavButton href={`/users/${user.email}/delete`}>
                   Delete

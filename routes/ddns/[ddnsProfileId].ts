@@ -1,11 +1,10 @@
 import { db } from "@/lib/db/index.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
 import { DDNSProfilesTable } from "@/lib/db/schemas/ddns_profiles.table.ts";
-import { CoreSvcFreshContext, define } from "@/lib/fresh/defineHelpers.ts";
+import { PageContext, define } from "@/lib/page.ts";
 import { appTracer } from "@/lib/opentelemetry/app-tracer.ts";
 import { apiCloudflareCom } from "@contracts/api.cloudflare.com/api.cloudflare.com.ts";
 import { Span, SpanStatusCode } from "@opentelemetry/api";
-import { decodeBase64 } from "@std/encoding";
 import { initClient } from "@ts-rest/core";
 import { eq } from "drizzle-orm";
 import pMap from "p-map";
@@ -155,7 +154,7 @@ async function updateOneRecord({
 
 async function updateDnsViaProfile(
   req: Request,
-  ctx: CoreSvcFreshContext,
+  ctx: PageContext,
   span: Span,
 ): Promise<Response> {
   console.log("Request received", {
@@ -216,7 +215,7 @@ async function updateDnsViaProfile(
   }
 
   const decodedAuthString = new TextDecoder().decode(
-    decodeBase64(authString ?? ""),
+    Buffer.from(authString ?? "", "base64"),
   );
   const [username, password] = decodedAuthString.split(":");
   if (
@@ -263,7 +262,7 @@ async function updateDnsViaProfile(
     span.setAttribute("ddnsIpV6", ip.ipv6 ?? "missing");
   }
 
-  const sourceIp = (ctx.info.remoteAddr as Deno.NetAddr).hostname;
+  const sourceIp = req.headers.get("CF-Connecting-IP") ?? "unknown";
   span.setAttribute("sourceIp", sourceIp);
 
   if (ip.ipv4 == null && profile.ipv4Enabled) {
@@ -290,14 +289,6 @@ async function updateDnsViaProfile(
 
 
 
-  // Log the authorized request
-  // await logAuthorizedDDNSUpdateRequest({
-  //   url: req.url,
-  //   authorized_user: username,
-  //   forHost: profile.profileName,
-  //   forIp: ip,
-  //   sourceIp,
-  // });
 
   // Step 5 - Update DNS records
   const dnsRecords = profile.dnsRecords as Array<

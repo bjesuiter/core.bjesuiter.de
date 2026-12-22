@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useState } from "react";
 
 export function InitPasswordOption() {
   const [initPasswordOptions, setInitPasswordOptions] = useState<
@@ -7,7 +7,7 @@ export function InitPasswordOption() {
 
   return (
     <>
-      <div class="flex flex-row gap-4">
+      <div className="flex flex-row gap-4">
         <input
           type="radio"
           name="init_password_option"
@@ -18,7 +18,7 @@ export function InitPasswordOption() {
             setInitPasswordOptions("generate_password");
           }}
         />
-        <label for="generate_password">auto-generate</label>
+        <label htmlFor="generate_password">auto-generate</label>
 
         <input
           type="radio"
@@ -30,7 +30,7 @@ export function InitPasswordOption() {
             setInitPasswordOptions("custom_password");
           }}
         />
-        <label for="custom_password">custom</label>
+        <label htmlFor="custom_password">custom</label>
       </div>
 
       {initPasswordOptions === "custom_password" && (

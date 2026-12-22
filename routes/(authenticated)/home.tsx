@@ -1,7 +1,7 @@
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 
 export default define.page(async (ctx) => {
-  const denoDeploymentId = Deno.env.get("DENO_DEPLOYMENT_ID") ?? "unknown";
+  const deploymentId = process.env.WORKER_VERSION ?? "unknown";
   // const { user } = ctx.state;
   const authResult = await ctx.state.authPromise;
 
@@ -11,7 +11,7 @@ export default define.page(async (ctx) => {
   const { user } = authResult;
 
   return (
-    <div class="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <h1>Authenticated Homepage</h1>
       <section>
         <p>Welcome, {user.label}</p>
@@ -19,11 +19,11 @@ export default define.page(async (ctx) => {
         <p>User ID: {user.id}</p>
       </section>
 
-      <hr class="my-4 border-b border-gray-300" />
+      <hr className="my-4 border-b border-gray-300" />
 
-      <footer class="text-sm text-gray-500 text-center justify-self-end">
+      <footer className="text-sm text-gray-500 text-center justify-self-end">
         <p>
-          DENO_DEPLOYMENT_ID: {denoDeploymentId}
+          WORKER_VERSION: {deploymentId}
         </p>
       </footer>
     </div>

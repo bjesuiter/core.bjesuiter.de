@@ -1,4 +1,4 @@
-import * as v from "@valibot/valibot";
+import * as v from "valibot";
 import { cfEnvelope } from "./baseSchemas.ts";
 
 export const cfTokenVerifyResponse = v.object({

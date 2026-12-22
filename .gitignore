@@ -5,8 +5,6 @@
 !.env.jb
 !.env.codikyo
 
-# Fresh build directory
-_fresh/
 # npm dependencies
 node_modules/
 
@@ -16,3 +14,10 @@ node_modules/
 
 !.cursor
 .vite
+
+dist/
+.wrangler/
+.dev.vars*
+.tanstack/
+static/styles.css
+static/controls.js

@@ -1,0 +1,22 @@
+{
+  "name": "coresvc",
+  "main": "@tanstack/react-start/server-entry",
+  "compatibility_date": "2026-05-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "STAGE": "workers"
+  },
+  "secrets": {
+    "required": [
+      "CORE_DATABASE_URL",
+      "TURSO_AUTH_TOKEN",
+      "CORE_ROOT_USER_EMAIL",
+      "CORE_ROOT_USER_LABEL",
+      "CORE_ROOT_USER_PASSWORD"
+    ]
+  }
+}

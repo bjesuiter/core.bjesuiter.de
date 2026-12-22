@@ -4,7 +4,7 @@ import { FormFieldWithLabel } from "@/components/FormFieldWithLabel.tsx";
 import { NavButton } from "@/components/NavButton.tsx";
 import { MessageBlock } from "@/components/subassemblies/MessageBlock.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 import { db } from "@/lib/db/index.ts";
 import { DDNSProfilesTable } from "@/lib/db/schemas/ddns_profiles.table.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
@@ -59,12 +59,12 @@ export default define.page(async (ctx) => {
 
     if (!parsedInput.success) {
       return (
-        <Card class="flex flex-col gap-4 mx-auto w-125">
+        <Card className="flex flex-col gap-4 mx-auto w-125">
           <Toolbar
             title="Duplicate DDNS Profile"
             actionsSlotLeft={<NavButton href="/ddns-profiles">Back</NavButton>}
           />
-          <div class="text-red-600">
+          <div className="text-red-600">
             <h3>Validation Error:</h3>
             <pre>{JSON.stringify(z.treeifyError(parsedInput.error), null, 2)}</pre>
           </div>
@@ -85,12 +85,12 @@ export default define.page(async (ctx) => {
 
     if (existingProfile.length > 0) {
       return (
-        <Card class="flex flex-col gap-4 mx-auto w-125">
+        <Card className="flex flex-col gap-4 mx-auto w-125">
           <Toolbar
             title="Duplicate DDNS Profile"
             actionsSlotLeft={<NavButton href="/ddns-profiles">Back</NavButton>}
           />
-          <div class="text-red-600">
+          <div className="text-red-600">
             <h3>Profile Name Already Exists</h3>
             <p>
               A profile with the name "{parsedInput.data.profile_name}" already
@@ -130,7 +130,7 @@ export default define.page(async (ctx) => {
     });
 
     return (
-      <Card class="flex flex-col gap-4 mx-auto w-125">
+      <Card className="flex flex-col gap-4 mx-auto w-125">
         <Toolbar
           title="DDNS Profile Duplicated"
           actionsSlotLeft={
@@ -140,11 +140,11 @@ export default define.page(async (ctx) => {
             <NavButton href="/ddns-profiles/add">Add Another</NavButton>
           }
         />
-        <h2 class="text-green-600">Profile Duplicated Successfully!</h2>
+        <h2 className="text-green-600">Profile Duplicated Successfully!</h2>
 
-        <div class="flex flex-col gap-2">
-          <h3 class="font-bold">New Profile Details:</h3>
-          <ul class="list-disc list-inside">
+        <div className="flex flex-col gap-2">
+          <h3 className="font-bold">New Profile Details:</h3>
+          <ul className="list-disc list-inside">
             <li>Profile Name: {parsedInput.data.profile_name}</li>
             <li>Profile ID: {profileId}</li>
             <li>
@@ -156,11 +156,11 @@ export default define.page(async (ctx) => {
           </ul>
         </div>
 
-        <div class="flex flex-col gap-2 p-4 bg-yellow-50 border border-yellow-300 rounded">
-          <h3 class="font-bold text-yellow-800">
+        <div className="flex flex-col gap-2 p-4 bg-yellow-50 border border-yellow-300 rounded">
+          <h3 className="font-bold text-yellow-800">
             ⚠️ Save these credentials - they won't be shown again!
           </h3>
-          <div class="font-mono text-sm">
+          <div className="font-mono text-sm">
             <div>
               <strong>Username:</strong> {ddnsUsername}
             </div>
@@ -170,12 +170,12 @@ export default define.page(async (ctx) => {
           </div>
         </div>
 
-        <div class="flex flex-col gap-2 p-4 bg-blue-50 border border-blue-300 rounded">
-          <h3 class="font-bold">DDNS Update Endpoint:</h3>
-          <code class="text-sm break-all">
+        <div className="flex flex-col gap-2 p-4 bg-blue-50 border border-blue-300 rounded">
+          <h3 className="font-bold">DDNS Update Endpoint:</h3>
+          <code className="text-sm break-all">
             POST {ctx.url.origin}/ddns/{profileId}?{ipv4Enabled ? "ipv4=<your_ipv4>" : ""}{ipv4Enabled && ipv6Enabled ? "&" : ""}{ipv6Enabled ? "ipv6=<your_ipv6>" : ""}
           </code>
-          <p class="text-sm text-gray-600">
+          <p className="text-sm text-gray-600">
             Use Basic Auth with the credentials above
           </p>
         </div>
@@ -185,19 +185,19 @@ export default define.page(async (ctx) => {
 
   // RENDER FORM with pre-populated data from source profile
   return (
-    <Card class="flex flex-col gap-4 mx-auto w-125">
+    <Card className="flex flex-col gap-4 mx-auto w-125">
       <Toolbar
         title="Duplicate DDNS Profile"
         actionsSlotLeft={<NavButton href="/ddns-profiles">Back</NavButton>}
       />
 
-      <div class="p-4 bg-blue-50 border border-blue-300 rounded">
-        <h4 class="font-bold mb-2">ℹ️ Duplicating Profile:</h4>
-        <div class="text-sm">
+      <div className="p-4 bg-blue-50 border border-blue-300 rounded">
+        <h4 className="font-bold mb-2">ℹ️ Duplicating Profile:</h4>
+        <div className="text-sm">
           <div>
             <strong>Source Profile:</strong> {sourceProfile.profileName}
           </div>
-          <div class="text-gray-600 italic mt-2">
+          <div className="text-gray-600 italic mt-2">
             New credentials will be generated for the duplicated profile.
           </div>
         </div>
@@ -205,10 +205,10 @@ export default define.page(async (ctx) => {
 
       <form
         method="POST"
-        class="flex flex-col gap-6 max-w-2xl"
+        className="flex flex-col gap-6 max-w-2xl"
       >
         <FormFieldWithLabel label="Profile Name" forId="profile_name">
-          <span class="text-sm text-gray-500 pl-1">
+          <span className="text-sm text-gray-500 pl-1">
             (e.g., "Home Network", "Office DDNS")
           </span>
           <input
@@ -224,7 +224,7 @@ export default define.page(async (ctx) => {
           label="Connected Service"
           forId="connected_service_id"
         >
-          <span class="text-sm text-gray-500 pl-1">
+          <span className="text-sm text-gray-500 pl-1">
             (select which Cloudflare account to use)
           </span>
           <select
@@ -245,7 +245,7 @@ export default define.page(async (ctx) => {
         </FormFieldWithLabel>
 
         <FormFieldWithLabel label="DNS Records (JSON)" forId="dns_records">
-          <span class="text-sm text-gray-500 pl-1">
+          <span className="text-sm text-gray-500 pl-1">
             Array of objects with "record_name" and "zone_id"
           </span>
           <textarea
@@ -253,8 +253,8 @@ export default define.page(async (ctx) => {
             id="dns_records"
             rows={10}
             required
-            spellcheck={false}
-            class="font-mono text-sm border border-gray-300 shadow-inner p-2 rounded"
+            spellCheck={false}
+            className="font-mono text-sm border border-gray-300 shadow-inner p-2 rounded"
           >
             {JSON.stringify(sourceProfile.dnsRecords, null, 2)}
           </textarea>
@@ -264,7 +264,7 @@ export default define.page(async (ctx) => {
           label="Allowed User Agent (Optional)"
           forId="allowed_user_agent"
         >
-          <span class="text-sm text-gray-500 pl-1">
+          <span className="text-sm text-gray-500 pl-1">
             (leave empty to allow any user agent)
           </span>
           <input
@@ -276,7 +276,7 @@ export default define.page(async (ctx) => {
           />
         </FormFieldWithLabel>
 
-        <button type="submit" class="primary-btn">
+        <button type="submit" className="primary-btn">
           Create Duplicate Profile
         </button>
       </form>

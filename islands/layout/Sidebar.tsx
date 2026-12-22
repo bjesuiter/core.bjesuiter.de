@@ -1,6 +1,5 @@
 import Menu from "@/components/menu.tsx";
 import { Icon } from "@/lib/fresh-iconify/Icon.tsx";
-import { Signal } from "@preact/signals";
 import { twJoin } from "tailwind-merge";
 
 /**
@@ -13,52 +12,52 @@ import { twJoin } from "tailwind-merge";
 export function Sidebar(
   props: {
     url: URL;
-    openState: Signal<boolean>;
+    open: boolean; toggle: ()=>void;
   },
 ) {
   const handleOpenCloseButtonClick = () => {
-    props.openState.value = !props.openState.value;
+    props.toggle();
     // props.onOpenChange?.(sidebarOpen.value);
   };
 
   return (
     <div
-      class={twJoin(
+      className={twJoin(
         "transition-all duration-300 ease-in-out",
-        props.openState.value ? "pl-4 pt-4" : "pl-2 pt-2",
+        props.open ? "pl-4 pt-4" : "pl-2 pt-2",
       )}
     >
       {/* Small floating toolbar */}
       <div
-        class={twJoin(
+        className={twJoin(
           "absolute top-4 left-5 p-1 rounded-md ",
-          // props.openState.value ? "bg-transparent" : "bg-primary/20",
-          props.openState.value ? "bg-transparent" : "bg-transparent",
+          // props.open ? "bg-transparent" : "bg-primary/20",
+          props.open ? "bg-transparent" : "bg-transparent",
         )}
       >
         {/* This div below builds the frame around the icon, not around the toolbar itself */}
         <button
           type="button"
-          class="hover:rounded-md hover:bg-primary/20 p-1 aspect-square h-8 w-8"
+          className="hover:rounded-md hover:bg-primary/20 p-1 aspect-square h-8 w-8"
           onClick={handleOpenCloseButtonClick}
         >
-          <Icon class="text-2xl icon-[mynaui--sidebar] select-none">
+          <Icon className="text-2xl icon-[mynaui--sidebar] select-none">
           </Icon>
         </button>
       </div>
 
       {/* Left Sidebar */}
       <div
-        class={twJoin(
+        className={twJoin(
           "duration-400 transition-[padding,width]",
-          props.openState.value ? "w-[200px]" : "w-0",
-          props.openState.value ? "px-2" : "px-0",
+          props.open ? "w-[200px]" : "w-0",
+          props.open ? "px-2" : "px-0",
         )}
       >
         <h1
-          class={twJoin(
+          className={twJoin(
             "text-2xl font-bold mb-4 mt-0 text-center duration-200 transition-all",
-            props.openState.value
+            props.open
               ? "visible opacity-100"
               : "invisible opacity-0",
           )}
@@ -67,8 +66,8 @@ export function Sidebar(
         </h1>
         {/* TODO: optimize text wrapping while animating */}
         <Menu
-          class={twJoin(
-            props.openState.value ? "" : "overflow-hidden text-nowrap",
+          className={twJoin(
+            props.open ? "" : "overflow-hidden text-nowrap",
           )}
           currentPath={props.url.pathname}
         />

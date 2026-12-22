@@ -2,7 +2,7 @@ import { Card } from "@/components/Card.tsx";
 import { FormFieldWithLabel } from "@/components/FormFieldWithLabel.tsx";
 import { NavButton } from "@/components/NavButton.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 import {
   generateStrongPassword,
   registerUser,
@@ -44,7 +44,7 @@ export default define.page(
 
           if (initPasswordOption === "generate_password" && generatedPassword) {
             return (
-              <Card class="flex flex-col gap-4 w-[30rem] mx-auto">
+              <Card className="flex flex-col gap-4 w-[30rem] mx-auto">
                 <Toolbar
                   title="Add User"
                   actionsSlotLeft={<NavButton href="/users">Back</NavButton>}
@@ -55,15 +55,15 @@ export default define.page(
                 <p>User added: {user.email}</p>
                 <p>
                   Generated password:{" "}
-                  <code class="font-mono p-2 rounded-md bg-gray-100">
-                    {generatedPassword}
+                  <code className="font-mono p-2 rounded-md bg-gray-100">
+                    {String(generatedPassword)}
                   </code>
                 </p>
               </Card>
             );
           } else {
             return (
-              <Card class="flex flex-col gap-4 w-[30rem] mx-auto">
+              <Card className="flex flex-col gap-4 w-[30rem] mx-auto">
                 <Toolbar
                   title="Add User"
                   actionsSlotLeft={<NavButton href="/users">Back</NavButton>}
@@ -114,13 +114,13 @@ export default define.page(
     }
 
     return (
-      <Card class="flex flex-col gap-4 mx-auto w-[30rem]">
+      <Card className="flex flex-col gap-4 mx-auto w-[30rem]">
         <Toolbar
           title="Add User"
           actionsSlotLeft={<NavButton href="/users">Back</NavButton>}
         />
         <form
-          class="flex flex-col gap-6 max-w-md"
+          className="flex flex-col gap-6 max-w-md"
           action="/users/add"
           method="POST"
         >
@@ -131,7 +131,7 @@ export default define.page(
               id="email"
               placeholder="Email"
               required
-              class="border border-gray-300 rounded-md p-2"
+              className="border border-gray-300 rounded-md p-2"
             />
           </FormFieldWithLabel>
 
@@ -142,17 +142,17 @@ export default define.page(
               id="label"
               placeholder="Display Name"
               required
-              class="border border-gray-300 rounded-md p-2"
+              className="border border-gray-300 rounded-md p-2"
             />
           </FormFieldWithLabel>
 
           <FormFieldWithLabel label="Password" forId="password">
-            <InitPasswordOption />
+            <div id="password-options"><InitPasswordOption /></div>
           </FormFieldWithLabel>
 
           <button
             type="submit"
-            class="primary-btn"
+            className="primary-btn"
           >
             Add User
           </button>

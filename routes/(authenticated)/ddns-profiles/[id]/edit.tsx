@@ -4,7 +4,7 @@ import { FormFieldWithLabel } from "@/components/FormFieldWithLabel.tsx";
 import { NavButton } from "@/components/NavButton.tsx";
 import { MessageBlock } from "@/components/subassemblies/MessageBlock.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 import { db } from "@/lib/db/index.ts";
 import { DDNSProfilesTable } from "@/lib/db/schemas/ddns_profiles.table.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
@@ -58,12 +58,12 @@ export default define.page(async (ctx) => {
 
     if (!parsedInput.success) {
       return (
-        <Card class="flex flex-col gap-4 mx-auto w-125">
+        <Card className="flex flex-col gap-4 mx-auto w-125">
           <Toolbar
             title="Edit DDNS Profile"
             actionsSlotLeft={<NavButton href="/ddns-profiles">Back</NavButton>}
           />
-          <div class="text-red-600">
+          <div className="text-red-600">
             <h3>Validation Error:</h3>
             <pre>{JSON.stringify(z.treeifyError(parsedInput.error), null, 2)}</pre>
           </div>
@@ -90,14 +90,14 @@ export default define.page(async (ctx) => {
         title="DDNS Profile Updated"
         backUrl="/ddns-profiles"
       >
-        <p class="text-green-600">
+        <p className="text-green-600">
           DDNS profile{" "}
-          <span class="font-bold">{parsedInput.data.profile_name}</span>{" "}
+          <span className="font-bold">{parsedInput.data.profile_name}</span>{" "}
           has been successfully updated.
         </p>
-        <div class="mt-4 p-4 bg-blue-50 border border-blue-300 rounded">
-          <h4 class="font-bold mb-2">Updated DNS Records:</h4>
-          <ul class="list-disc list-inside">
+        <div className="mt-4 p-4 bg-blue-50 border border-blue-300 rounded">
+          <h4 className="font-bold mb-2">Updated DNS Records:</h4>
+          <ul className="list-disc list-inside">
             {parsedInput.data.dns_records.map((record) => (
               <li key={record.record_name}>{record.record_name}</li>
             ))}
@@ -109,24 +109,24 @@ export default define.page(async (ctx) => {
 
   // RENDER FORM with pre-populated data
   return (
-    <Card class="flex flex-col gap-4 mx-auto w-125">
+    <Card className="flex flex-col gap-4 mx-auto w-125">
       <Toolbar
         title="Edit DDNS Profile"
         actionsSlotLeft={<NavButton href="/ddns-profiles">Back</NavButton>}
       />
 
-      <div class="p-4 bg-gray-50 border border-gray-300 rounded">
-        <h4 class="font-bold mb-2">Profile Information:</h4>
-        <div class="text-sm space-y-1">
+      <div className="p-4 bg-gray-50 border border-gray-300 rounded">
+        <h4 className="font-bold mb-2">Profile Information:</h4>
+        <div className="text-sm space-y-1">
           <div>
             <strong>Profile ID:</strong>{" "}
-            <span class="font-mono">{profile.id}</span>
+            <span className="font-mono">{profile.id}</span>
           </div>
           <div>
             <strong>Username:</strong>{" "}
-            <span class="font-mono">{profile.ddnsUsername}</span>
+            <span className="font-mono">{profile.ddnsUsername}</span>
           </div>
-          <div class="text-gray-600 italic">
+          <div className="text-gray-600 italic">
             Note: Credentials cannot be changed. Duplicate the profile if needed
             and delete the old one.
           </div>
@@ -135,10 +135,10 @@ export default define.page(async (ctx) => {
 
       <form
         method="POST"
-        class="flex flex-col gap-6 max-w-2xl"
+        className="flex flex-col gap-6 max-w-2xl"
       >
         <FormFieldWithLabel label="Profile Name" forId="profile_name">
-          <span class="text-sm text-gray-500 pl-1">
+          <span className="text-sm text-gray-500 pl-1">
             (e.g., "Home Network", "Office DDNS")
           </span>
           <input
@@ -154,7 +154,7 @@ export default define.page(async (ctx) => {
           label="Connected Service"
           forId="connected_service_id"
         >
-          <span class="text-sm text-gray-500 pl-1">
+          <span className="text-sm text-gray-500 pl-1">
             (select which Cloudflare account to use)
           </span>
           <select
@@ -175,7 +175,7 @@ export default define.page(async (ctx) => {
         </FormFieldWithLabel>
 
         <FormFieldWithLabel label="DNS Records (JSON)" forId="dns_records">
-          <span class="text-sm text-gray-500 pl-1">
+          <span className="text-sm text-gray-500 pl-1">
             Array of objects with "record_name" and "zone_id"
           </span>
           <textarea
@@ -183,8 +183,8 @@ export default define.page(async (ctx) => {
             id="dns_records"
             rows={10}
             required
-            spellcheck={false}
-            class="font-mono text-sm border border-gray-300 shadow-inner p-2 rounded"
+            spellCheck={false}
+            className="font-mono text-sm border border-gray-300 shadow-inner p-2 rounded"
           >
             {JSON.stringify(profile.dnsRecords, null, 2)}
           </textarea>
@@ -194,7 +194,7 @@ export default define.page(async (ctx) => {
           label="Allowed User Agent (Optional)"
           forId="allowed_user_agent"
         >
-          <span class="text-sm text-gray-500 pl-1">
+          <span className="text-sm text-gray-500 pl-1">
             (leave empty to allow any user agent)
           </span>
           <input
@@ -232,19 +232,19 @@ export default define.page(async (ctx) => {
           />
         </FormFieldWithLabel>
 
-        <button type="submit" class="primary-btn">
+        <button type="submit" className="primary-btn">
           Save Changes
         </button>
       </form>
 
-      <div class="p-4 bg-blue-50 border border-blue-300 rounded text-sm">
-        <h4 class="font-bold mb-2">ℹ️ Current DDNS Endpoint:</h4>
-        <code class="text-sm break-all">
+      <div className="p-4 bg-blue-50 border border-blue-300 rounded text-sm">
+        <h4 className="font-bold mb-2">ℹ️ Current DDNS Endpoint:</h4>
+        <code className="text-sm break-all">
           POST {ctx.url.origin}/ddns/{profile.id}?{profile.ipv4Enabled ? "ipv4=<your_ipv4>" : ""}{profile.ipv4Enabled && profile.ipv6Enabled ? "&" : ""}{profile.ipv6Enabled ? "ipv6=<your_ipv6>" : ""}
         </code>
-        <p class="text-gray-600 mt-2">
+        <p className="text-gray-600 mt-2">
           Use Basic Auth with username:{" "}
-          <span class="font-mono">{profile.ddnsUsername}</span>
+          <span className="font-mono">{profile.ddnsUsername}</span>
         </p>
       </div>
     </Card>

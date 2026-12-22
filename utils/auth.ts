@@ -39,7 +39,7 @@ export interface SessionWithToken extends SessionDB {
 const sessionExpiresInSeconds = 60 * 60 * 24; // 1 day
 
 /**
- * uses deno KV to store the session
+ * Stores the session hash in Turso.
  */
 export async function createSession({
   userId,

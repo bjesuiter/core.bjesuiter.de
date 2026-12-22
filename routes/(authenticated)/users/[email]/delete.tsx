@@ -2,7 +2,7 @@ import { NavButton } from "@/components/NavButton.tsx";
 import { deleteUser, DeleteUserErrors } from "@/utils/user_utils.ts";
 import { Card } from "@/components/Card.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 
 export default define.page(async (ctx) => {
   const email = ctx.params.email;
@@ -33,7 +33,7 @@ export default define.page(async (ctx) => {
   }
 
   return (
-    <Card class="flex flex-col gap-2 max-w-md mx-auto">
+    <Card className="flex flex-col gap-2 max-w-md mx-auto">
       <Toolbar
         title={`Delete User ${email}`}
         actionsSlotLeft={<NavButton href="/users">Back</NavButton>}

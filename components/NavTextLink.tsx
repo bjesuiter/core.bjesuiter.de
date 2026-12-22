@@ -1,4 +1,4 @@
-import { JSX } from "preact/jsx-runtime";
+import { JSX } from "react";
 import { twJoin } from "tailwind-merge";
 
 export function NavTextLink(props: {
@@ -9,7 +9,7 @@ export function NavTextLink(props: {
   return (
     <a
       href={props.href}
-      class={twJoin(
+      className={twJoin(
         " text-teal-700 p-2 rounded-md align-middle",
         props.isActive ? "bg-white" : "bg-transparent",
       )}

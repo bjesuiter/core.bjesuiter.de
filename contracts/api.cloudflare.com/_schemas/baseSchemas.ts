@@ -1,4 +1,4 @@
-import * as v from "@valibot/valibot";
+import * as v from "valibot";
 
 export const cfApiError = v.object({
   code: v.pipe(v.number(), v.minValue(1000)),

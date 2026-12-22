@@ -1,13 +1,13 @@
 import { twJoin } from "tailwind-merge";
 
-export function LogoutButton(props: { class?: string }) {
+export function LogoutButton(props: { className?: string }) {
   const classes = twJoin(
     "button",
-    props.class ?? "",
+    props.className ?? "",
   );
 
   return (
-    <form action="/logout" method="post" class={classes}>
+    <form action="/logout" method="post" className={classes}>
       <button type="submit">Logout</button>
     </form>
   );

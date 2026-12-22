@@ -3,7 +3,7 @@ import { Toolbar } from "@/components/Toolbar.tsx";
 import { db } from "@/lib/db/index.ts";
 import { DDNSProfilesTable } from "@/lib/db/schemas/ddns_profiles.table.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 import { desc, eq } from "drizzle-orm";
 import { format } from "date-fns";
 
@@ -18,9 +18,8 @@ export default define.page(async (ctx) => {
   }
   const { user } = authResult;
 
-  let profiles = [];
-  try {
-    profiles = await db.select({
+  const loadProfiles = () =>
+    db.select({
       id: DDNSProfilesTable.id,
       profileName: DDNSProfilesTable.profileName,
       dnsRecords: DDNSProfilesTable.dnsRecords,
@@ -40,13 +39,13 @@ export default define.page(async (ctx) => {
       .orderBy(desc(DDNSProfilesTable.createdAt))
       .limit(itemsPerPage)
       .offset(page * itemsPerPage);
-  } catch (error) {
+  const profiles = await loadProfiles().catch((error) => {
     console.error("Failed to fetch DDNS profiles:", error);
-    profiles = [];
-  }
+    return [];
+  });
 
   return (
-    <div class="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <Toolbar
         title="DDNS Profiles"
         actionsSlotRight={
@@ -59,41 +58,41 @@ export default define.page(async (ctx) => {
         records with a single request.
       </p>
 
-      <table class="min-w-full border-collapse border border-gray-300">
+      <table className="min-w-full border-collapse border border-gray-300">
         <thead>
           <tr>
-            <th class="border border-gray-300 px-2 py-1 text-left">
+            <th className="border border-gray-300 px-2 py-1 text-left">
               Profile Name
             </th>
-            <th class="border border-gray-300 px-2 py-1 text-left">
+            <th className="border border-gray-300 px-2 py-1 text-left">
               DNS Records
             </th>
-            <th class="border border-gray-300 px-2 py-1 text-left">
+            <th className="border border-gray-300 px-2 py-1 text-left">
               Username
             </th>
-            <th class="border border-gray-300 px-2 py-1 text-left">
+            <th className="border border-gray-300 px-2 py-1 text-left">
               Connected Service
             </th>
-            <th class="border border-gray-300 px-2 py-1 text-left">
+            <th className="border border-gray-300 px-2 py-1 text-left">
               Created At
             </th>
-            <th class="border border-gray-300 px-2 py-1 text-left">
+            <th className="border border-gray-300 px-2 py-1 text-left">
               Updated At
             </th>
-            <th class="border border-gray-300 px-2 py-1 text-left">
+            <th className="border border-gray-300 px-2 py-1 text-left">
               Last Used
             </th>
-            <th class="border border-gray-300 px-2 py-1 text-left">Actions</th>
+            <th className="border border-gray-300 px-2 py-1 text-left">Actions</th>
           </tr>
         </thead>
         <tbody>
           {profiles.map((profile) => (
             <tr key={profile.id}>
-              <td class="border border-gray-300 px-2 py-1">
+              <td className="border border-gray-300 px-2 py-1">
                 {profile.profileName}
               </td>
-              <td class="border border-gray-300 px-2 py-1">
-                <ul class="list-inside text-sm">
+              <td className="border border-gray-300 px-2 py-1">
+                <ul className="list-inside text-sm">
                   {(profile.dnsRecords as Array<
                     { record_name: string; zone_id: string }
                   >)?.map((record) => (
@@ -101,24 +100,24 @@ export default define.page(async (ctx) => {
                   ))}
                 </ul>
               </td>
-              <td class="border border-gray-300 px-2 py-1 font-mono text-sm">
+              <td className="border border-gray-300 px-2 py-1 font-mono text-sm">
                 {profile.ddnsUsername}
               </td>
-              <td class="border border-gray-300 px-2 py-1">
+              <td className="border border-gray-300 px-2 py-1">
                 {profile.serviceLabel}
               </td>
-              <td class="border border-gray-300 px-2 py-1 font-mono text-sm">
+              <td className="border border-gray-300 px-2 py-1 font-mono text-sm">
                 {format(profile.createdAt, "yyyy-MM-dd HH:mm")}
               </td>
-              <td class="border border-gray-300 px-2 py-1 font-mono text-sm">
+              <td className="border border-gray-300 px-2 py-1 font-mono text-sm">
                 {format(profile.updatedAt, "yyyy-MM-dd HH:mm")}
               </td>
-              <td class="border border-gray-300 px-2 py-1 font-mono text-sm">
+              <td className="border border-gray-300 px-2 py-1 font-mono text-sm">
                 {profile.lastUsed
                   ? format(profile.lastUsed, "yyyy-MM-dd HH:mm")
-                  : <span class="italic text-gray-500">never used</span>}
+                  : <span className="italic text-gray-500">never used</span>}
               </td>
-              <td class="px-2 py-2 flex gap-2 flex-wrap">
+              <td className="px-2 py-2 flex gap-2 flex-wrap">
                 <NavButton href={`/ddns-profiles/${profile.id}/edit`}>
                   Edit
                 </NavButton>
@@ -135,7 +134,7 @@ export default define.page(async (ctx) => {
       </table>
 
       {profiles.length === 0 && (
-        <p class="text-gray-500 italic">
+        <p className="text-gray-500 italic">
           No DDNS profiles yet. Create one to get started!
         </p>
       )}

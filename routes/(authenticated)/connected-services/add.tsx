@@ -3,7 +3,7 @@ import { Card } from "@/components/Card.tsx";
 import { FormFieldWithLabel } from "@/components/FormFieldWithLabel.tsx";
 import { NavButton } from "@/components/NavButton.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 
 import { addCloudflareConnection } from "./(service-types)/addCloudflareConnection.ts";
 
@@ -49,7 +49,7 @@ export default define.page(
 
             if (status === "service_added") {
               return (
-                <Card class="flex flex-col gap-4 mx-auto w-125">
+                <Card className="flex flex-col gap-4 mx-auto w-125">
                   <Toolbar
                     title="Add Connected Service"
                     actionsSlotLeft={
@@ -82,7 +82,7 @@ export default define.page(
     }
 
     return (
-      <Card class="flex flex-col gap-4 mx-auto w-125">
+      <Card className="flex flex-col gap-4 mx-auto w-125">
         <Toolbar
           title="Add Connected Service"
           actionsSlotLeft={
@@ -93,7 +93,7 @@ export default define.page(
         <form
           action="/connected-services/add"
           method="POST"
-          class="flex flex-col gap-6 max-w-md"
+          className="flex flex-col gap-6 max-w-md"
         >
           <FormFieldWithLabel label="Service Type" forId="service_type">
             <select name="service_type" id="service_type" required>
@@ -104,7 +104,7 @@ export default define.page(
             label="Service Label"
             forId="service_label"
           >
-            <span class="text-sm text-gray-500 pl-1">
+            <span className="text-sm text-gray-500 pl-1">
               (a custom label to identify the service for yourself)
             </span>
             <input
@@ -116,10 +116,10 @@ export default define.page(
           </FormFieldWithLabel>
 
           <FormFieldWithLabel label="API Key" forId="api_key">
-            <input type="text" name="api_key" id="api_key" autocomplete="off" required />
+            <input type="text" name="api_key" id="api_key" autoComplete="off" required />
           </FormFieldWithLabel>
 
-          <button type="submit" class="primary-btn">Add Service</button>
+          <button type="submit" className="primary-btn">Add Service</button>
         </form>
       </Card>
     );

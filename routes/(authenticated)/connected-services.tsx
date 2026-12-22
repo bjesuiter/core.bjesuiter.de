@@ -2,7 +2,7 @@ import { NavButton } from "@/components/NavButton.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
 import { db } from "@/lib/db/index.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 import { desc, eq } from "drizzle-orm";
 import { appTracer } from "../../lib/opentelemetry/app-tracer.ts";
 
@@ -46,26 +46,26 @@ const ConnectedServicesPage = define.page(async (ctx) => {
         Here you can manage the services that you have connected to
         core.bjesuiter.
       </p>
-      <table class="min-w-full border border-gray-300 mt-4">
+      <table className="min-w-full border border-gray-300 mt-4">
         <thead>
           <tr>
-            <th class="px-4 py-2 border-b text-left">ID</th>
-            <th class="px-4 py-2 border-b text-left">Service Type</th>
-            <th class="px-4 py-2 border-b text-left">Service Label</th>
-            <th class="px-4 py-2 border-b text-left">Created At</th>
-            <th class="px-4 py-2 border-b text-left">Actions</th>
+            <th className="px-4 py-2 border-b text-left">ID</th>
+            <th className="px-4 py-2 border-b text-left">Service Type</th>
+            <th className="px-4 py-2 border-b text-left">Service Label</th>
+            <th className="px-4 py-2 border-b text-left">Created At</th>
+            <th className="px-4 py-2 border-b text-left">Actions</th>
           </tr>
         </thead>
         <tbody>
           {services.map((service) => (
             <tr key={service.id}>
-              <td class="px-4 py-2 border-b">{service.id}</td>
-              <td class="px-4 py-2 border-b">{service.service_type}</td>
-              <td class="px-4 py-2 border-b">{service.service_label}</td>
-              <td class="px-4 py-2 border-b">
+              <td className="px-4 py-2 border-b">{service.id}</td>
+              <td className="px-4 py-2 border-b">{service.service_type}</td>
+              <td className="px-4 py-2 border-b">{service.service_label}</td>
+              <td className="px-4 py-2 border-b">
                 {service.created_at?.toString?.() ?? ""}
               </td>
-              <td class="px-4 py-2 border-b flex gap-2 flex-wrap">
+              <td className="px-4 py-2 border-b flex gap-2 flex-wrap">
                 <NavButton href={`/connected-services/${service.id}/edit`}>
                   Edit
                 </NavButton>

@@ -1,4 +1,4 @@
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 import { db } from "@/lib/db/index.ts";
 import { DDNSProfilesTable } from "@/lib/db/schemas/ddns_profiles.table.ts";
 import { and, eq } from "drizzle-orm";
@@ -49,16 +49,16 @@ export default define.page(async (ctx) => {
       title="Delete DDNS Profile"
       backUrl="/ddns-profiles"
     >
-      <p class="text-green-600">
-        DDNS profile <span class="font-bold">{profile.profileName}</span> (ID:
+      <p className="text-green-600">
+        DDNS profile <span className="font-bold">{profile.profileName}</span> (ID:
         {" "}
         {ctx.params.id}) has been successfully deleted.
       </p>
-      <div class="mt-4 p-4 bg-gray-50 border border-gray-300 rounded text-sm">
-        <h4 class="font-bold mb-2">Deleted Profile Details:</h4>
-        <ul class="list-disc list-inside">
+      <div className="mt-4 p-4 bg-gray-50 border border-gray-300 rounded text-sm">
+        <h4 className="font-bold mb-2">Deleted Profile Details:</h4>
+        <ul className="list-disc list-inside">
           <li>
-            Username: <span class="font-mono">{profile.ddnsUsername}</span>
+            Username: <span className="font-mono">{profile.ddnsUsername}</span>
           </li>
           <li>
             DNS Records: {(profile.dnsRecords as Array<

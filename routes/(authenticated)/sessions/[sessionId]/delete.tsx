@@ -1,4 +1,4 @@
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 import { db } from "@/lib/db/index.ts";
 import { SessionsTable } from "@/lib/db/schemas/sessions.table.ts";
 import { eq } from "drizzle-orm";
@@ -18,7 +18,7 @@ export default define.page(async (ctx) => {
         title="Delete Session"
         backUrl="/sessions"
       >
-        <p class="text-red-600 font-semibold">
+        <p className="text-red-600 font-semibold">
           Cannot delete your current session. Please use a different session to
           delete this one, or log out instead.
         </p>
@@ -58,7 +58,7 @@ export default define.page(async (ctx) => {
       backUrl="/sessions"
     >
       <p>
-        Session <span class="font-bold">{ctx.params.sessionId}</span> (User ID:
+        Session <span className="font-bold">{ctx.params.sessionId}</span> (User ID:
         {" "}
         {session.userId}) has been successfully deleted.
       </p>

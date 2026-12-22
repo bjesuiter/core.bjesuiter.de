@@ -5,8 +5,8 @@ export default defineConfig({
   dialect: "turso",
   schema: "./lib/db/schemas",
   dbCredentials: {
-    url: Deno.env.get("CORE_DATABASE_URL")!,
-    authToken: Deno.env.get("TURSO_AUTH_TOKEN")!,
+    url: process.env.CORE_DATABASE_URL!,
+    authToken: process.env.TURSO_AUTH_TOKEN!,
   },
   casing: "snake_case",
   strict: true,

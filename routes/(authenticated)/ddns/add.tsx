@@ -3,7 +3,7 @@ import { Card } from "@/components/Card.tsx";
 import { FormFieldWithLabel } from "@/components/FormFieldWithLabel.tsx";
 import { NavButton } from "@/components/NavButton.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 import { db } from "@/lib/db/index.ts";
 import { DDNSProfilesTable } from "@/lib/db/schemas/ddns_profiles.table.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
@@ -62,12 +62,12 @@ export default define.page(async (ctx) => {
 
     if (!parsedInput.success) {
       return (
-        <Card class="flex flex-col gap-4 mx-auto w-125">
+        <Card className="flex flex-col gap-4 mx-auto w-125">
           <Toolbar
             title="Add DDNS Profile"
             actionsSlotLeft={<NavButton href="/ddns-profiles">Back</NavButton>}
           />
-          <div class="text-red-600">
+          <div className="text-red-600">
             <h3>Validation Error:</h3>
             <pre>{JSON.stringify(z.treeifyError(parsedInput.error), null, 2)}</pre>
           </div>
@@ -96,7 +96,7 @@ export default define.page(async (ctx) => {
     });
 
     return (
-      <Card class="flex flex-col gap-4 mx-auto w-125">
+      <Card className="flex flex-col gap-4 mx-auto w-125">
         <Toolbar
           title="DDNS Profile Created"
           actionsSlotLeft={
@@ -106,11 +106,11 @@ export default define.page(async (ctx) => {
             <NavButton href="/ddns-profiles/add">Add Another</NavButton>
           }
         />
-        <h2 class="text-green-600">Profile Created Successfully!</h2>
+        <h2 className="text-green-600">Profile Created Successfully!</h2>
 
-        <div class="flex flex-col gap-2">
-          <h3 class="font-bold">Profile Details:</h3>
-          <ul class="list-disc list-inside">
+        <div className="flex flex-col gap-2">
+          <h3 className="font-bold">Profile Details:</h3>
+          <ul className="list-disc list-inside">
             <li>Profile Name: {parsedInput.data.profile_name}</li>
             <li>Profile ID: {profileId}</li>
             <li>
@@ -122,11 +122,11 @@ export default define.page(async (ctx) => {
           </ul>
         </div>
 
-        <div class="flex flex-col gap-2 p-4 bg-yellow-50 border border-yellow-300 rounded">
-          <h3 class="font-bold text-yellow-800">
+        <div className="flex flex-col gap-2 p-4 bg-yellow-50 border border-yellow-300 rounded">
+          <h3 className="font-bold text-yellow-800">
             ⚠️ Save these credentials - they won't be shown again!
           </h3>
-          <div class="font-mono text-sm">
+          <div className="font-mono text-sm">
             <div>
               <strong>Username:</strong> {ddnsUsername}
             </div>
@@ -136,12 +136,12 @@ export default define.page(async (ctx) => {
           </div>
         </div>
 
-        <div class="flex flex-col gap-2 p-4 bg-blue-50 border border-blue-300 rounded">
-          <h3 class="font-bold">DDNS Update Endpoint:</h3>
-          <code class="text-sm break-all">
+        <div className="flex flex-col gap-2 p-4 bg-blue-50 border border-blue-300 rounded">
+          <h3 className="font-bold">DDNS Update Endpoint:</h3>
+          <code className="text-sm break-all">
             POST {ctx.url.origin}/ddns/{profileId}?ip=YOUR_IP
           </code>
-          <p class="text-sm text-gray-600">
+          <p className="text-sm text-gray-600">
             Use Basic Auth with the credentials above
           </p>
         </div>
@@ -151,7 +151,7 @@ export default define.page(async (ctx) => {
 
   // RENDER FORM
   return (
-    <Card class="flex flex-col gap-4 mx-auto w-125">
+    <Card className="flex flex-col gap-4 mx-auto w-125">
       <Toolbar
         title="Add DDNS Profile"
         actionsSlotLeft={<NavButton href="/ddns-profiles">Back</NavButton>}
@@ -159,8 +159,8 @@ export default define.page(async (ctx) => {
 
       {connectedServices.length === 0
         ? (
-          <div class="p-4 bg-yellow-50 border border-yellow-300 rounded">
-            <p class="text-yellow-800">
+          <div className="p-4 bg-yellow-50 border border-yellow-300 rounded">
+            <p className="text-yellow-800">
               You need to add a Connected Service (Cloudflare) first!
             </p>
             <NavButton href="/connected-services/add">
@@ -176,10 +176,10 @@ export default define.page(async (ctx) => {
       <form
         action="/ddns-profiles/add"
         method="POST"
-        class="flex flex-col gap-6 max-w-2xl"
+        className="flex flex-col gap-6 max-w-2xl"
       >
         <FormFieldWithLabel label="Profile Name" forId="profile_name">
-          <span class="text-sm text-gray-500 pl-1">
+          <span className="text-sm text-gray-500 pl-1">
             (e.g., "Home Network", "Office DDNS")
           </span>
           <input
@@ -194,7 +194,7 @@ export default define.page(async (ctx) => {
           label="Connected Service"
           forId="connected_service_id"
         >
-          <span class="text-sm text-gray-500 pl-1">
+          <span className="text-sm text-gray-500 pl-1">
             (select which Cloudflare account to use)
           </span>
           <select
@@ -213,7 +213,7 @@ export default define.page(async (ctx) => {
         </FormFieldWithLabel>
 
         <FormFieldWithLabel label="DNS Records (JSON)" forId="dns_records">
-          <span class="text-sm text-gray-500 pl-1">
+          <span className="text-sm text-gray-500 pl-1">
             Array of objects with "record_name" and "zone_id"
           </span>
           <textarea
@@ -221,8 +221,8 @@ export default define.page(async (ctx) => {
             id="dns_records"
             rows={6}
             required
-            spellcheck={false}
-            class="font-mono text-sm border border-gray-300 shadow-inner p-2 rounded"
+            spellCheck={false}
+            className="font-mono text-sm border border-gray-300 shadow-inner p-2 rounded"
           >
             {`[
   {
@@ -237,7 +237,7 @@ export default define.page(async (ctx) => {
           label="Allowed User Agent (Optional)"
           forId="allowed_user_agent"
         >
-          <span class="text-sm text-gray-500 pl-1">
+          <span className="text-sm text-gray-500 pl-1">
             (leave empty to allow any user agent)
           </span>
           <input
@@ -250,16 +250,16 @@ export default define.page(async (ctx) => {
 
         <button
           type="submit"
-          class="primary-btn"
+          className="primary-btn"
           disabled={connectedServices.length === 0}
         >
           Create DDNS Profile
         </button>
       </form>
 
-      <div class="p-4 bg-gray-50 border border-gray-300 rounded text-sm">
-        <h4 class="font-bold mb-2">ℹ️ How it works:</h4>
-        <ol class="list-decimal list-inside space-y-1">
+      <div className="p-4 bg-gray-50 border border-gray-300 rounded text-sm">
+        <h4 className="font-bold mb-2">ℹ️ How it works:</h4>
+        <ol className="list-decimal list-inside space-y-1">
           <li>Create a profile with DNS records you want to update</li>
           <li>Unique username/password will be auto-generated</li>
           <li>

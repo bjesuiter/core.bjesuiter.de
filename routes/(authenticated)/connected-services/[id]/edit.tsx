@@ -5,7 +5,7 @@ import { MessageBlock } from "@/components/subassemblies/MessageBlock.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
 import { db } from "@/lib/db/index.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 import { and, eq } from "drizzle-orm";
 import z from "zod/v4";
 import { validateCfToken } from "../(service-types)/validateCfToken.ts";
@@ -103,7 +103,7 @@ export default define.page(async (ctx) => {
               <p>
                 No changes where saved:{" "}
                 <br></br>The provided API key is invalid for service type{" "}
-                <span class="font-bold">{connectedService.service_type}</span>
+                <span className="font-bold">{connectedService.service_type}</span>
               </p>
             </MessageBlock>
           );
@@ -132,9 +132,9 @@ export default define.page(async (ctx) => {
         backUrl="/connected-services"
       >
         <p>
-          Connected service <span class="font-bold">{serviceLabel}</span> (Type:
+          Connected service <span className="font-bold">{serviceLabel}</span> (Type:
           {" "}
-          <span class="font-bold">{connectedService.service_type}</span>) has
+          <span className="font-bold">{connectedService.service_type}</span>) has
           been successfully updated.
         </p>
       </MessageBlock>
@@ -143,7 +143,7 @@ export default define.page(async (ctx) => {
 
   // Render the edit form with pre-populated data
   return (
-    <Card class="flex flex-col gap-4 mx-auto w-125">
+    <Card className="flex flex-col gap-4 mx-auto w-125">
       <Toolbar
         title="Edit Connected Service"
         actionsSlotLeft={<NavButton href="/connected-services">Back</NavButton>}
@@ -151,7 +151,7 @@ export default define.page(async (ctx) => {
 
       <form
         method="POST"
-        class="flex flex-col gap-6 max-w-md"
+        className="flex flex-col gap-6 max-w-md"
       >
         <FormFieldWithLabel label="Service Type" forId="service_type">
           <input
@@ -159,9 +159,9 @@ export default define.page(async (ctx) => {
             id="service_type"
             value={connectedService.service_type}
             disabled
-            class="disabled:bg-gray-100 disabled:cursor-not-allowed"
+            className="disabled:bg-gray-100 disabled:cursor-not-allowed"
           />
-          <span class="text-sm text-gray-500 pl-1">
+          <span className="text-sm text-gray-500 pl-1">
             (service type cannot be changed)
           </span>
         </FormFieldWithLabel>
@@ -170,7 +170,7 @@ export default define.page(async (ctx) => {
           label="Service Label"
           forId="service_label"
         >
-          <span class="text-sm text-gray-500 pl-1">
+          <span className="text-sm text-gray-500 pl-1">
             (a custom label to identify the service for yourself)
           </span>
           <input
@@ -192,7 +192,7 @@ export default define.page(async (ctx) => {
           />
         </FormFieldWithLabel>
 
-        <button type="submit" class="primary-btn">Save Changes</button>
+        <button type="submit" className="primary-btn">Save Changes</button>
       </form>
     </Card>
   );

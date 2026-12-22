@@ -3,7 +3,7 @@ import { FormFieldWithLabel } from "@/components/FormFieldWithLabel.tsx";
 import { NavButton } from "@/components/NavButton.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
 import { getUserByEmail, GetUserErrors } from "@/utils/user_utils.ts";
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 
 export default define.page(async (ctx) => {
   const email = ctx.params.email;
@@ -22,17 +22,17 @@ export default define.page(async (ctx) => {
   };
 
   return (
-    <Card class="mx-auto w-[30rem]">
+    <Card className="mx-auto w-[30rem]">
       <Toolbar
         title={`Edit User ${user.email}`}
         titleSlot={
-          <h1 class="flex gap-2 items-center">
+          <h1 className="flex gap-2 items-center">
             Edit User
           </h1>
         }
         actionsSlotLeft={<NavButton href="/users">Back</NavButton>}
         actionsSlotRight={
-          <span class="text-base rounded-md px-2 py-1 border border-teal-700 font-normal text-teal-700">
+          <span className="text-base rounded-md px-2 py-1 border border-teal-700 font-normal text-teal-700">
             {user.label}
           </span>
         }
@@ -41,7 +41,7 @@ export default define.page(async (ctx) => {
       <form
         method="post"
         action={`/users/edit/${user.email}`}
-        class="flex flex-col gap-6 max-w-md mt-6"
+        className="flex flex-col gap-6 max-w-md mt-6"
       >
         <FormFieldWithLabel label="ID" forId="id">
           <input type="text" name="id" id="id" value={user.id} disabled />
@@ -54,7 +54,7 @@ export default define.page(async (ctx) => {
         </FormFieldWithLabel>
 
         {/* <p>TODO: build a password change component</p> */}
-        <button type="submit" class="primary-btn">Save</button>
+        <button type="submit" className="primary-btn">Save</button>
       </form>
     </Card>
   );

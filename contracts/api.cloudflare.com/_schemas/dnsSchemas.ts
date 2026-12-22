@@ -1,4 +1,4 @@
-import * as v from "@valibot/valibot";
+import * as v from "valibot";
 
 export const cfDNSTypes = v.union([
   v.literal("A"),

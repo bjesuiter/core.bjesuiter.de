@@ -1,4 +1,4 @@
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 import { db } from "@/lib/db/index.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
 import { and, eq } from "drizzle-orm";
@@ -50,10 +50,10 @@ export default define.page(async (ctx) => {
     >
       <p>
         Connected service{" "}
-        <span class="font-bold">{connectedService.service_label}</span> (ID:
+        <span className="font-bold">{connectedService.service_label}</span> (ID:
         {" "}
         {ctx.params.id}, Type:{" "}
-        <span class="font-bold">{connectedService.service_type}</span>) has been
+        <span className="font-bold">{connectedService.service_type}</span>) has been
         successfully deleted.
       </p>
     </MessageBlock>

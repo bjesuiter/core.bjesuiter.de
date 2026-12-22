@@ -1,39 +1,34 @@
-import { computed, signal } from "@preact/signals";
+import { useState } from "react";
 import { Icon } from "@/lib/fresh-iconify/Icon.tsx";
 
-const showPassword = signal(false);
-
-export function PasswortInput(
-  props: { placeholder?: string; inputName?: string; autocomplete?: string },
-) {
-  console.log("PasswortInput rendered");
-
-  const inputType = computed(() => showPassword.value ? "text" : "password");
-  const inputPlaceholder = computed(() =>
-    showPassword.value ? (props.placeholder ?? "myPassword") : "********"
-  );
+export function PasswortInput(props: {
+  placeholder?: string;
+  inputName?: string;
+  autocomplete?: string;
+}) {
+  const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <div class="relative">
+    <div className="relative">
       <button
-        class="cursor-pointer absolute right-2 top-1/2 -translate-y-1/2 z-10 p-1"
+        className="cursor-pointer absolute right-2 top-1/2 -translate-y-1/2 z-10 p-1"
         type="button"
-        onClick={() => showPassword.value = !showPassword.value}
+        onClick={() => setShowPassword(!showPassword)}
       >
-        {showPassword.value
-          ? (
-            <Icon class="text-2xl icon-[mdi-light--eye-off] align-middle active:text-xl" />
-          )
-          : (
-            <Icon class="text-2xl icon-[mdi-light--eye] align-middle active:text-xl" />
-          )}
+        {showPassword ? (
+          <Icon className="text-2xl icon-[mdi-light--eye-off] align-middle active:text-xl" />
+        ) : (
+          <Icon className="text-2xl icon-[mdi-light--eye] align-middle active:text-xl" />
+        )}
       </button>
       <input
-        type={inputType.value}
-        autocomplete={props.autocomplete ?? "current-password"}
+        type={showPassword ? "text" : "password"}
+        autoComplete={props.autocomplete ?? "current-password"}
         name={props.inputName ?? "password"}
-        placeholder={inputPlaceholder.value}
-        class="w-full pr-10"
+        placeholder={
+          showPassword ? (props.placeholder ?? "myPassword") : "********"
+        }
+        className="w-full pr-10"
         required
       />
     </div>

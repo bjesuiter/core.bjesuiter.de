@@ -1,13 +1,13 @@
-import { JSX } from "preact/jsx-runtime";
+import { JSX } from "react";
 import { twJoin } from "tailwind-merge";
 
 export function Card(props: {
   children: JSX.Element | JSX.Element[];
-  class?: string;
+  className?: string;
 }) {
   const classes = twJoin(
     "bg-white rounded-lg shadow-md p-4 border border-gray-300",
-    props.class,
+    props.className,
   );
-  return <div class={classes}>{props.children}</div>;
+  return <div className={classes}>{props.children}</div>;
 }

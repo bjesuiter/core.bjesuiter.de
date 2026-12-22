@@ -1,0 +1,23 @@
+import {
+  createRootRoute,
+  HeadContent,
+  Outlet,
+  Scripts,
+} from "@tanstack/react-router";
+export const Route = createRootRoute({
+  component: () => (
+    <html>
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>coresvc</title>
+        <link rel="stylesheet" href="/styles.css" />
+        <HeadContent />
+      </head>
+      <body className="bg-teal-100">
+        <Outlet />
+        <Scripts />
+      </body>
+    </html>
+  ),
+});

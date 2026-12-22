@@ -1,7 +1,7 @@
 import { Card } from "@/components/Card.tsx";
 import { Toolbar } from "../Toolbar.tsx";
 import { NavButton } from "../NavButton.tsx";
-import { JSX } from "preact";
+import { JSX } from "react";
 
 export function MessageBlock(
   props: {
@@ -11,7 +11,7 @@ export function MessageBlock(
   },
 ) {
   return (
-    <Card class="flex flex-col gap-4 mx-auto w-125">
+    <Card className="flex flex-col gap-4 mx-auto w-125">
       <Toolbar
         title={props.title}
         actionsSlotLeft={<NavButton href={props.backUrl}>Back</NavButton>}

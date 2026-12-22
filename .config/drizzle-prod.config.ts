@@ -6,8 +6,8 @@ export default defineConfig({
   dialect: "turso",
   schema: "./lib/db/schemas",
   dbCredentials: {
-    url: Deno.env.get("LOCAL_DRIZZLE_STUDIO_DB_URL")!,
-    authToken: Deno.env.get("LOCAL_DRIZZLE_STUDIO_DB_AUTH")!,
+    url: process.env.LOCAL_DRIZZLE_STUDIO_DB_URL!,
+    authToken: process.env.LOCAL_DRIZZLE_STUDIO_DB_AUTH!,
   },
   casing: "snake_case",
 });

@@ -1,4 +1,4 @@
-import { JSX } from "preact/jsx-runtime";
+import { JSX } from "react";
 
 export function FormFieldWithLabel({
   label,
@@ -16,8 +16,8 @@ export function FormFieldWithLabel({
     : `flex flex-col gap-[0.3rem]`;
 
   return (
-    <label for={forId} class={baseClass}>
-      <span class={inline ? "mr-2" : "pl-[0.5ch]"}>{label}</span>
+    <label htmlFor={forId} className={baseClass}>
+      <span className={inline ? "mr-2" : "pl-[0.5ch]"}>{label}</span>
       {children}
     </label>
   );

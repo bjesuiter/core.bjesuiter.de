@@ -1,4 +1,4 @@
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 import { db } from "@/lib/db/index.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
 import { and, eq } from "drizzle-orm";
@@ -40,7 +40,7 @@ export default define.page(async (ctx) => {
           >
             <p>
               Token of type{" "}
-              <span class="font-bold">{connectedService.service_type}</span>
+              <span className="font-bold">{connectedService.service_type}</span>
               {" "}
               stored for ID {ctx.params.id} is invalid
             </p>
@@ -54,9 +54,9 @@ export default define.page(async (ctx) => {
         >
           <p>
             Token of type{" "}
-            <span class="font-bold">{connectedService.service_type}</span>{" "}
+            <span className="font-bold">{connectedService.service_type}</span>{" "}
             stored for ID {ctx.params.id}{" "}
-            <span class="font-bold">is valid</span>
+            <span className="font-bold">is valid</span>
           </p>
         </MessageBlock>
       );

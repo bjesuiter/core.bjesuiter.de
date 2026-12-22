@@ -1,9 +1,7 @@
-import { Card } from "@/components/Card.tsx";
-import { PasswortInput } from "@/islands/ui/PasswortInputSignal.tsx";
-import { define } from "@/lib/fresh/defineHelpers.ts";
+import { define } from "@/lib/page.ts";
 import { createSession } from "@/utils/auth.ts";
 import { constantTimeEqual, hashSecret } from "@/utils/auth_helpers.ts";
-import { isRunningOnDenoDeploy } from "@/utils/env_store.ts";
+import { isProduction } from "@/utils/env_store.ts";
 import { getUserByEmail } from "@/utils/user_utils.ts";
 import { Cookie } from "tough-cookie";
 import z from "zod/v4";
@@ -68,7 +66,7 @@ export const handler = define.handlers({
       value: session.token,
       maxAge: 86400, // 1 day, in seconds
       httpOnly: true,
-      secure: isRunningOnDenoDeploy ? true : false,
+      secure: isProduction ? true : false,
       sameSite: "lax",
     });
 
@@ -83,37 +81,3 @@ export const handler = define.handlers({
     });
   },
 });
-
-export default function LoginPage() {
-  return (
-    <div class="flex flex-col items-center-safe justify-center-safe h-screen bg-primary-light">
-      {/* Card Container */}
-      <Card class="flex flex-col gap-4 min-w-[200px] md:min-w-[280px]">
-        <header class="self-center text-center">
-          <h1 class="text-primary tracking-wide">core.bjesuiter</h1>
-          <p class="italic">Login to continue</p>
-        </header>
-        <form class="flex flex-col gap-4 mt-4" method="post">
-          <label>
-            <p>Email</p>
-            <input
-              class="w-full"
-              autocomplete="email"
-              type="email"
-              name="email"
-              placeholder="me@example.com"
-              required
-            />
-          </label>
-          <label>
-            <p>Password</p>
-            <PasswortInput />
-          </label>
-          <button type="submit" class="primary-btn mt-4 cursor-pointer">
-            Login
-          </button>
-        </form>
-      </Card>
-    </div>
-  );
-}

@@ -1,5 +1,5 @@
 import { initClient } from "@ts-rest/core";
-import { define } from "../../../lib/fresh/defineHelpers.ts";
+import { define } from "../../../lib/page.ts";
 import { apiCloudflareCom } from "@contracts/api.cloudflare.com/api.cloudflare.com.ts";
 
 // stub page to test import performance of ts-rest client

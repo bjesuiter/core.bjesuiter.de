@@ -1,5 +1,5 @@
 import { c } from "@/contracts/_contractRouter.ts";
-import * as v from "@valibot/valibot";
+import * as v from "valibot";
 
 import { verifyAccountToken } from "./account/account_id/verify.ts";
 import { verifyUserToken } from "./user/tokens/verify.ts";

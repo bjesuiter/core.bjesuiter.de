@@ -1,4 +1,4 @@
-import { JSX } from "preact/jsx-runtime";
+import { JSX } from "react";
 
 /**
  * @param props.title - The title of the toolbar.
@@ -17,10 +17,10 @@ export function Toolbar(
   },
 ) {
   return (
-    <div class="flex flex-row gap-4 justify-between items-center mb-4">
+    <div className="flex flex-row gap-4 justify-between items-center mb-4">
       {props.actionsSlotLeft ?? null}
       {props.titleSlot ?? <h1>{props.title}</h1>}
-      {props.children ?? <div class="flex-grow" />}
+      {props.children ?? <div className="flex-grow" />}
       {props.actionsSlotRight ?? null}
     </div>
   );
