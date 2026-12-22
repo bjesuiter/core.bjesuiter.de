@@ -41,6 +41,8 @@ export async function login(req: Request) {
   const user = userDbResult.value;
   if (!(await verifyPassword(parsedPassword.data, user))) {
     console.error("User [redacted] provided wrong password");
+    // Checking an outdated hash is fast. Take as long as for other users.
+    if (isOutdatedPassword(user)) await hashPassword(parsedPassword.data);
     return new Response("User or password is incorrect", { status: 401 });
   }
 
