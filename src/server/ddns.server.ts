@@ -117,10 +117,11 @@ async function updateRecord(
   { type, content }: IpUpdate,
 ): Promise<boolean> {
   const params = { zone_id: record.zone_id };
+  const name = toHost(record.record_name);
   try {
     const list = await client.zones.zone_id.dns_records.list({
       params,
-      query: { type, "name.exact": record.record_name },
+      query: { type, "name.exact": name },
     });
     if (list.status !== 200) {
       console.error("Failed to list DNS records", list.status);
@@ -128,13 +129,13 @@ async function updateRecord(
     }
 
     // Never rely on the filter alone: updating the first hit could overwrite another host.
-    const name = toHost(record.record_name);
     const matches = (list.body.result ?? []).filter(
       (candidate) => candidate.type === type && toHost(candidate.name) === name,
     );
+    // Cloudflare rejects identical records, so another match must not get the same address.
     if (matches.some((candidate) => candidate.content === content)) return true;
 
-    const body = { name: record.record_name, type, content };
+    const body = { name, type, content };
     const saved = matches.length
       ? await client.zones.zone_id.dns_records.edit({
           params: { ...params, record_id: matches[0].id },
