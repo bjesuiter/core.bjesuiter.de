@@ -19,6 +19,9 @@ export type ViewData<F extends (...args: never[]) => unknown> = Extract<
   { kind: "view"; value: unknown }
 >["value"];
 
+// Scoped to the router, including when several saves overlap.
+const refreshes = new WeakMap<QueryClient, Set<Promise<void>>>();
+
 // Service labels appear in DDNS lists and selectors. User changes also affect
 // the homepage and sessions, and deleting a user can remove owned resources.
 export async function invalidateAdmin(client: QueryClient, resource: string) {
@@ -87,6 +90,8 @@ export async function loadView<T extends object>(
         });
       });
     }
+    const pending = refreshes.get(client);
+    if (pending?.size) await Promise.allSettled(pending);
     await client.fetchQuery(options);
   }
   return null;
@@ -124,7 +129,11 @@ export function useAdminForm<T>(
     onSuccess: (result) => {
       if (result.kind === "error") return;
       // Publish one-time credentials without waiting for background reads.
-      void invalidateAdmin(client, resource);
+      const pending = refreshes.get(client) ?? new Set<Promise<void>>();
+      refreshes.set(client, pending);
+      const refresh = invalidateAdmin(client, resource);
+      pending.add(refresh);
+      void refresh.finally(() => pending.delete(refresh));
     },
   });
   function onSubmit(event: FormEvent<HTMLFormElement>) {
