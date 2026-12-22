@@ -546,6 +546,10 @@ const tests: Record<string, (logins: Logins) => Promise<void>> = {
     const rejected: FormCase[] = [
       [{ ...valid, connected_service_id: bobService }, /Connected service not found/],
       [{ ...valid, dns_records: "[{bad" }, /valid JSON/],
+      [
+        { ...valid, dns_records: JSON.stringify([record("host.example.test/path")]) },
+        /Enter a DNS name/,
+      ],
       [{ ...valid, dns_records: "[]" }, /at least one DNS record/],
       [noVersion, /Enable IPv4 or IPv6/],
     ];
@@ -663,6 +667,12 @@ const tests: Record<string, (logins: Logins) => Promise<void>> = {
       ["POST A 192.0.2.1", "POST AAAA 2001:db8::1"],
     );
     set({ ipv6_enabled: 0, dns_records: dnsRecords });
+
+    // Stored before names were validated: must not update the host in front of the path.
+    set({ dns_records: JSON.stringify([record("host.example.test/path")]) });
+    await ddns("?ip=192.0.2.9", 500);
+    assert.equal(cloudflareCalls.length, 0);
+    set({ dns_records: dnsRecords });
 
     // A failed timestamp does not undo a finished DNS update.
     failSql = /update "ddns_profiles"/;

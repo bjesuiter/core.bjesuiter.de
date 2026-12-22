@@ -5,8 +5,14 @@ const CheckboxSchema = z
   .optional()
   .transform((value) => value === "on");
 
+// Characters that would turn a DNS name into a URL with a path, port or login.
+export const DnsNameSchema = z
+  .string()
+  .trim()
+  .regex(/^[^\s/\\?#@:%]+$/, "Enter a DNS name such as home.example.com");
+
 const DnsRecordsSchema = z
-  .array(z.object({ record_name: z.string().min(1), zone_id: z.string().min(1) }))
+  .array(z.object({ record_name: DnsNameSchema, zone_id: z.string().min(1) }))
   .min(1, "Add at least one DNS record");
 
 export const DDNSProfileFormSchema = z

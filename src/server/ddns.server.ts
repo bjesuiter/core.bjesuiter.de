@@ -2,6 +2,7 @@ import { type CloudflareClient, createCloudflareClient } from "@/lib/cloudflare/
 import { db } from "@/lib/db/index.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
 import { DDNSProfilesTable } from "@/lib/db/schemas/ddns_profiles.table.ts";
+import { DnsNameSchema } from "@/schemas/ddns/profileForm.ts";
 import { constantTimeEqual } from "@/utils/auth_helpers.ts";
 import { and, eq } from "drizzle-orm";
 import pMap from "p-map";
@@ -116,6 +117,10 @@ async function updateRecord(
   record: { record_name: string; zone_id: string },
   { type, content }: IpUpdate,
 ): Promise<boolean> {
+  if (!DnsNameSchema.safeParse(record.record_name).success) {
+    console.error("DDNS profile has an invalid record name");
+    return false;
+  }
   const params = { zone_id: record.zone_id };
   const name = toHost(record.record_name);
   try {
