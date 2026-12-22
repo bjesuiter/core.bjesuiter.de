@@ -6,12 +6,13 @@ import { generateSQLiteDrizzleJson, generateSQLiteMigration } from "drizzle-kit/
 import { Miniflare, type Request, Response } from "miniflare";
 import * as services from "./lib/db/schemas/connected_services.table.ts";
 import * as profiles from "./lib/db/schemas/ddns_profiles.table.ts";
+import * as loginAttempts from "./lib/db/schemas/login_attempts.table.ts";
 import * as sessions from "./lib/db/schemas/sessions.table.ts";
 import * as users from "./lib/db/schemas/users.table.ts";
 
 // --- Database: real SQLite with the project schema behind libSQL's HTTP protocol ---
 const db = new DatabaseSync(":memory:");
-const schema = { ...users, ...sessions, ...services, ...profiles };
+const schema = { ...users, ...sessions, ...services, ...profiles, ...loginAttempts };
 for (const statement of await generateSQLiteMigration(
   await generateSQLiteDrizzleJson({}, undefined, "snake_case"),
   await generateSQLiteDrizzleJson(schema, undefined, "snake_case"),
@@ -508,6 +509,60 @@ const tests: Record<string, (logins: Logins) => Promise<void>> = {
     await request("/users/add", { headers: asRoot, form });
     assert.match(salt("hash@example.test"), /^pbkdf2-sha256-600000\$/);
     await request("/users/hash%40example.test/delete", { headers: asRoot, body: "test" });
+  },
+
+  async "login limit"() {
+    const attempt = (address: string, password: string, status: number) =>
+      request("/login", {
+        status,
+        form: { email: "alice@example.test", password },
+        headers: { "cf-connecting-ip": address },
+      });
+    const [home, neighbour] = ["2001:db8:0:7::1", "2001:0db8::7:a:b:c:d"];
+    const row = () => one("SELECT * FROM login_attempts WHERE client = '2001:db8:0:7::/64'");
+    const expire = (ago = 0) =>
+      db.prepare("UPDATE login_attempts SET blocked_until = ?").run(Date.now() - ago);
+
+    for (let i = 0; i < 5; i++) await attempt(home, "wrong", 401);
+    const blocked = await attempt(neighbour, "password", 429);
+    const seconds = Number(blocked.headers.get("retry-after"));
+    assert.ok(seconds > 20 && seconds <= 30, String(seconds));
+    assert.match(blocked.text, /Try again in/);
+    assert.equal(row().failures, 5);
+    await attempt("192.0.2.1", "password", 303);
+
+    const delays = [];
+    for (let i = 0; i < 9; i++) {
+      expire();
+      const start = Date.now();
+      await attempt(home, "wrong", 401);
+      delays.push(Math.round((Number(row().blocked_until) - start) / 60_000));
+    }
+    assert.deepEqual(delays, [1, 2, 4, 8, 16, 32, 60, 60, 60]);
+
+    expire();
+    await attempt(home, "password", 303);
+    await attempt(home, "wrong", 401);
+    assert.equal(row().failures, 1);
+    db.exec("UPDATE login_attempts SET failures = 50");
+    expire(25 * 60 * 60 * 1000);
+    await attempt(home, "wrong", 401);
+    assert.equal(row().failures, 1);
+
+    const parallel = await Promise.all(
+      Array.from({ length: 12 }, async () => {
+        const res = await mf.dispatchFetch(`${origin}/login`, {
+          method: "POST",
+          headers: { origin, "cf-connecting-ip": "192.0.2.9" },
+          body: new URLSearchParams({ email: "alice@example.test", password: "wrong" }),
+        });
+        await res.text();
+        return res.status;
+      }),
+    );
+    assert.equal(parallel.filter((status) => status === 401).length, 5);
+    assert.equal(parallel.filter((status) => status === 429).length, 7);
+    db.exec("DELETE FROM login_attempts");
   },
 
   async "session management"({ asAlice, asRoot }) {

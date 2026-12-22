@@ -12,6 +12,9 @@ Administrative deletes require POST. Reading a delete URL returns 405 after auth
 Only the root account (CORE_ROOT_USER_EMAIL) can add and delete users and see or
 end other users' sessions. Users can edit their own profile. A connected service
 or user can only be deleted once no DDNS profile or service depends on it.
+After five failed logins in a row an IP address (IPv6: a /64 network) has to wait
+30 seconds. The wait doubles with each further failure up to one hour. A
+successful login or a day without attempts resets it.
 `src/start.ts` rejects cross-site writes and keeps error details, which can
 contain SQL parameters, out of responses and logs. `/ddns/` is exempt from the
 cross-site check because its clients use Basic auth.
@@ -42,13 +45,16 @@ and the Cloudflare Vite plugin v2. Worker settings live in `cloudflare.config.ts
 4. Database helpers are `bun run db-studio-dev`, `bun run db-studio-prod`,
    `bun run db-push-dev` and `bun run db-push-prod`. The prod helpers use
    LOCAL_DRIZZLE_STUDIO_DB_URL and LOCAL_DRIZZLE_STUDIO_DB_AUTH via Varlock.
-   Push changes schema. Neither push is part of this migration.
+   Push changes the schema of the selected database.
 
 ## Manual deployment
 
 Use `bunx cf auth login` and `bunx cf auth whoami`. Select the bjesuiter
 account via CLOUDFLARE_ACCOUNT_ID. Run `bun run check`, then `bun run deploy`
-to publish coresvc at https://core.bjesuiter.de. No schema push is needed.
+to publish coresvc at https://core.bjesuiter.de.
+The login needs the login_attempts table. Run `bun run db-push-prod` before the
+first deployment that includes it. The table is additive, so the previous Deno
+deployment keeps working.
 The Worker uses the existing Turso database. Keep CORE_DATABASE_URL,
 TURSO_AUTH_TOKEN and CORE_ROOT_USER_EMAIL configured as Worker secrets.
 The email identifies the root account. CORE_ROOT_USER_LABEL and

@@ -4,6 +4,7 @@ import { createSession, sessionCookie } from "@/utils/auth.ts";
 import { hashPassword, isOutdatedPassword, verifyPassword } from "@/utils/auth_helpers.ts";
 import { getUserByEmail, GetUserErrors } from "@/utils/user_utils.ts";
 import { and, eq } from "drizzle-orm";
+import { clearFailures, startAttempt, tooManyAttempts } from "./login-limit.server";
 import z from "zod/v4";
 
 export async function login(req: Request) {
@@ -25,6 +26,9 @@ export async function login(req: Request) {
     });
   }
 
+  const wait = await startAttempt(req);
+  if (wait) return tooManyAttempts(wait);
+
   const userDbResult = await getUserByEmail(parsedEmail.data);
   if (userDbResult.isErr()) {
     if (userDbResult.error !== GetUserErrors.UserNotFound) throw userDbResult.error.innerError;
@@ -39,6 +43,8 @@ export async function login(req: Request) {
     console.error("User [redacted] provided wrong password");
     return new Response("User or password is incorrect", { status: 401 });
   }
+
+  await clearFailures(req);
 
   if (isOutdatedPassword(user)) {
     // The old salt in the condition keeps a password that was changed in the meantime.
