@@ -47,7 +47,9 @@ and the Cloudflare Vite plugin v2. Worker settings live in `cloudflare.config.ts
 4. Database helpers are `bun run db-studio-dev`, `bun run db-studio-prod`,
    `bun run db-push-dev` and `bun run db-push-prod`. The prod helpers use
    LOCAL_DRIZZLE_STUDIO_DB_URL and LOCAL_DRIZZLE_STUDIO_DB_AUTH via Varlock.
-   Push changes the schema of the selected database.
+   Push changes the schema of the selected database. The login needs the
+   login_attempts table, which production already has. Push to any other
+   database before using it.
 
 ## Manual deployment
 
