@@ -5,7 +5,7 @@ import { DDNSProfilesTable } from "@/lib/db/schemas/ddns_profiles.table.ts";
 import { DnsNameSchema } from "@/schemas/ddns/profileForm.ts";
 import { decryptSecret } from "@/utils/encryption.ts";
 import { envStore } from "@/utils/env_store.ts";
-import { constantTimeEqual } from "@/utils/auth_helpers.ts";
+import { constantTimeEqual, verifyToken } from "@/utils/auth_helpers.ts";
 import { and, eq } from "drizzle-orm";
 import pMap from "p-map";
 import z from "zod/v4";
@@ -49,7 +49,7 @@ export async function updateProfile(req: Request, profileId: string): Promise<Re
     .limit(1);
   if (!profile) return new Response("Not found", { status: 404 });
 
-  if (!isAuthorized(req, profile.ddnsUsername, profile.ddnsPassword))
+  if (!(await isAuthorized(req, profile.ddnsUsername, profile.ddnsPassword)))
     return new Response("Unauthorized", {
       status: 401,
       headers: { "WWW-Authenticate": 'Basic realm="ddns"' },
@@ -107,12 +107,15 @@ export async function updateProfile(req: Request, profileId: string): Promise<Re
   return new Response("OK", { status: 200 });
 }
 
-function isAuthorized(req: Request, username: string, password: string): boolean {
+async function isAuthorized(req: Request, username: string, storedPassword: string) {
   const [scheme, credentials] = req.headers.get("authorization")?.split(" ") ?? [];
   if (scheme?.toLowerCase() !== "basic") return false;
-  return constantTimeEqual(
-    Buffer.from(credentials ?? "", "base64"),
-    Buffer.from(`${username}:${password}`),
+  const [name, password] = Buffer.from(credentials ?? "", "base64")
+    .toString()
+    .split(":");
+  return (
+    constantTimeEqual(Buffer.from(name), Buffer.from(username)) &&
+    (await verifyToken(password ?? "", storedPassword))
   );
 }
 

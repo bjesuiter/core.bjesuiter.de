@@ -54,9 +54,6 @@ and the Cloudflare Vite plugin v2. Worker settings live in `cloudflare.config.ts
 Use `bunx cf auth login` and `bunx cf auth whoami`. Select the bjesuiter
 account via CLOUDFLARE_ACCOUNT_ID. Run `bun run check`, then `bun run deploy`
 to publish coresvc at https://core.bjesuiter.de.
-The login needs the login_attempts table. Run `bun run db-push-prod` before the
-first deployment that includes it. The table is additive, so the previous Deno
-deployment keeps working.
 The Worker uses the existing Turso database. Keep CORE_DATABASE_URL,
 TURSO_AUTH_TOKEN, CORE_ENCRYPTION_KEY and CORE_ROOT_USER_EMAIL configured as
 Worker secrets. CORE_ENCRYPTION_KEY encrypts the stored Cloudflare API keys with
@@ -65,14 +62,9 @@ The email identifies the root account. CORE_ROOT_USER_LABEL and
 CORE_ROOT_USER_PASSWORD are only used by the local bootstrap route and are not
 part of the production configuration.
 
-Keep the previous Deno endpoint available until all DDNS clients are verified.
-For rollback, point migrated clients back to https://coresvc.bjesuiter.deno.net
-with the same path and credentials. Both deployments share Turso. No KV
-migration is needed. Changing hosts requires signing in again.
-
 Passwords are stored as PBKDF2-SHA-256 hashes. Older SHA-256 hashes are upgraded
-at the next login. The previous Deno deployment cannot check upgraded passwords,
-so after a rollback only its DDNS endpoint keeps working for those users.
+at the next login. Generated DDNS passwords are stored as SHA-256 hashes, so a
+lost one cannot be shown again.
 
 ## DDNS contract and verification limits
 

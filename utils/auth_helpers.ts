@@ -1,3 +1,5 @@
+import { Buffer } from "node:buffer";
+
 export function generateSecureRandomString(): string {
   // Human readable alphabet (a-z, 0-9 without l, o, 0, 1 to avoid confusion)
   const alphabet = "abcdefghijklmnpqrstuvwxyz23456789";
@@ -22,6 +24,19 @@ export async function hashSecret(secret: string): Promise<Uint8Array> {
   const uint8Array = new Uint8Array(secretHashBuffer);
 
   return uint8Array;
+}
+
+const tokenPrefix = "sha256$";
+
+/** Hashes a generated token for storage as text. */
+export async function hashToken(token: string): Promise<string> {
+  return tokenPrefix + Buffer.from(await hashSecret(token)).toString("base64");
+}
+
+/** Also accepts tokens that were stored in plain text before hashing was introduced. */
+export async function verifyToken(token: string, stored: string): Promise<boolean> {
+  const expected = stored.startsWith(tokenPrefix) ? stored : await hashToken(stored);
+  return constantTimeEqual(Buffer.from(await hashToken(token)), Buffer.from(expected));
 }
 
 type StoredPassword = { passwordHash: Uint8Array; passwordSalt: string };

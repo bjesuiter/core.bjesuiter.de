@@ -812,8 +812,23 @@ const tests: Record<string, (logins: Logins) => Promise<void>> = {
       }
     assert.equal(all("SELECT id FROM ddns_profiles").length, 1);
 
-    await request("/ddns-profiles/add", { headers: asAlice, form: valid });
-    const { id } = one("SELECT id FROM ddns_profiles WHERE profile_name = 'Added'");
+    const created = (await request("/ddns-profiles/add", { headers: asAlice, form: valid })).text;
+    const { id, ddns_username, ddns_password } = one(
+      "SELECT * FROM ddns_profiles WHERE profile_name = 'Added'",
+    );
+    const password = created.match(/Password:<\/strong>[^a-z]*([a-z2-9]{24})/)?.[1];
+    assert.match(String(ddns_password), /^sha256\$/);
+    assert.ok(!created.includes(String(ddns_password)));
+    for (const [secret, status] of [
+      [password, 200],
+      [ddns_password, 401],
+      ["", 401],
+    ] as const)
+      await request(`/ddns/${id}?ip=192.0.2.1`, {
+        status,
+        headers: { authorization: `Basic ${btoa(`${ddns_username}:${secret}`)}` },
+      });
+    zone = [];
 
     // Submit exactly what the rendered form offers.
     const page = (await request(`/ddns-profiles/${id}/duplicate`, { headers: asAlice })).text;

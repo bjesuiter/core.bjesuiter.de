@@ -2,7 +2,7 @@ import { db } from "@/lib/db/index.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
 import { DDNSProfilesTable } from "@/lib/db/schemas/ddns_profiles.table.ts";
 import { DDNSProfileFormSchema } from "@/schemas/ddns/profileForm.ts";
-import { generateSecureRandomString } from "@/utils/auth_helpers.ts";
+import { generateSecureRandomString, hashToken } from "@/utils/auth_helpers.ts";
 import { eq } from "drizzle-orm";
 import z from "zod/v4";
 
@@ -67,11 +67,12 @@ export function profileColumns(input: ProfileInput) {
 
 export async function createProfile(userId: string, input: ProfileInput, request: Request) {
   const columns = profileColumns(input);
+  const ddnsPassword = generateSecureRandomString();
   const profile = {
     ...columns,
     id: crypto.randomUUID(),
     ddnsUsername: generateSecureRandomString(),
-    ddnsPassword: generateSecureRandomString(),
+    ddnsPassword: await hashToken(ddnsPassword),
     createdAt: columns.updatedAt,
     ownedBy: userId,
   };
@@ -81,7 +82,7 @@ export async function createProfile(userId: string, input: ProfileInput, request
     input,
     profileId: profile.id,
     ddnsUsername: profile.ddnsUsername,
-    ddnsPassword: profile.ddnsPassword,
+    ddnsPassword,
     origin: new URL(request.url).origin,
   };
 }
