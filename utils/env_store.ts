@@ -6,8 +6,8 @@ const envSchema = z.object({
   CORE_ROOT_USER_EMAIL: z.string().trim().toLowerCase().pipe(z.email()),
   CORE_DATABASE_URL: z.string(),
   TURSO_AUTH_TOKEN: z.string(),
-  // 32 random bytes
-  CORE_ENCRYPTION_KEY: z.base64().length(44),
+  // Exactly 32 bytes in base64
+  CORE_ENCRYPTION_KEY: z.string().regex(/^[A-Za-z0-9+/]{43}=$/),
 });
 
 export const envStore = envSchema.parse(process.env);
