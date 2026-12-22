@@ -60,6 +60,10 @@ For rollback, point migrated clients back to https://coresvc.bjesuiter.deno.net
 with the same path and credentials. Both deployments share Turso. No KV
 migration is needed. Changing hosts requires signing in again.
 
+Passwords are stored as PBKDF2-SHA-256 hashes. Older SHA-256 hashes are upgraded
+at the next login. The previous Deno deployment cannot check upgraded passwords,
+so after a rollback only its DDNS endpoint keeps working for those users.
+
 ## DDNS contract and verification limits
 
 GET or POST /ddns/{ddnsProfileId} with Basic auth. Supply ip or ipv4 for A

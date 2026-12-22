@@ -476,6 +476,40 @@ const tests: Record<string, (logins: Logins) => Promise<void>> = {
     );
   },
 
+  async "password hashes"({ asRoot }) {
+    const salt = (email: string) =>
+      String(one("SELECT password_salt FROM users WHERE email = ?", email).password_salt);
+    const old = db.prepare(
+      "UPDATE users SET password_hash = ?, password_salt = 'salt' WHERE id = ?",
+    );
+    old.run(passwordHash, alice);
+    const wrong = { email: "alice@example.test", password: "wrong" };
+    await request("/login", { status: 401, form: wrong });
+    assert.equal(salt("alice@example.test"), "salt");
+    await login("alice");
+    const upgraded = salt("alice@example.test");
+    assert.match(upgraded, /^pbkdf2-sha256-600000\$/);
+    await login("alice");
+    await request("/login", { status: 401, form: wrong });
+    assert.equal(salt("alice@example.test"), upgraded);
+
+    // A failed upgrade must not block the login.
+    old.run(passwordHash, alice);
+    failSql = /update "users"/;
+    await login("alice");
+    failSql = null;
+
+    const form = {
+      label: "New",
+      email: "hash@example.test",
+      init_password_option: "custom_password",
+      password: "password",
+    };
+    await request("/users/add", { headers: asRoot, form });
+    assert.match(salt("hash@example.test"), /^pbkdf2-sha256-600000\$/);
+    await request("/users/hash%40example.test/delete", { headers: asRoot, body: "test" });
+  },
+
   async "session management"({ asAlice, asRoot }) {
     const bobSession = await login("bob");
     const id = bobSession.cookie.split("=")[1].split(".")[0];

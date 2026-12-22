@@ -1,6 +1,9 @@
+import { db } from "@/lib/db/index.ts";
+import { UsersTable } from "@/lib/db/schemas/users.table.ts";
 import { createSession, sessionCookie } from "@/utils/auth.ts";
-import { constantTimeEqual, hashSecret } from "@/utils/auth_helpers.ts";
+import { hashPassword, isOutdatedPassword, verifyPassword } from "@/utils/auth_helpers.ts";
 import { getUserByEmail, GetUserErrors } from "@/utils/user_utils.ts";
+import { and, eq } from "drizzle-orm";
 import z from "zod/v4";
 
 export async function login(req: Request) {
@@ -26,18 +29,24 @@ export async function login(req: Request) {
   if (userDbResult.isErr()) {
     if (userDbResult.error !== GetUserErrors.UserNotFound) throw userDbResult.error.innerError;
     console.error("User [redacted] was not found");
+    // Take as long as for a known user, so the response time does not reveal the difference.
+    await hashPassword(parsedPassword.data);
     // CAUTION: Returning 401 here instead of 404 to avoid leaking information about the existence of the user
     return new Response("User or password is incorrect", { status: 401 });
   }
   const user = userDbResult.value;
-  const passPlusSalt = parsedPassword.data + user.passwordSalt;
-  const reqPasswordHash = await hashSecret(passPlusSalt);
-  const dbPasswordHash = user.passwordHash;
-  const valid = constantTimeEqual(reqPasswordHash, dbPasswordHash);
-
-  if (!valid) {
+  if (!(await verifyPassword(parsedPassword.data, user))) {
     console.error("User [redacted] provided wrong password");
     return new Response("User or password is incorrect", { status: 401 });
+  }
+
+  if (isOutdatedPassword(user)) {
+    // The old salt in the condition keeps a password that was changed in the meantime.
+    await db
+      .update(UsersTable)
+      .set(await hashPassword(parsedPassword.data))
+      .where(and(eq(UsersTable.id, user.id), eq(UsersTable.passwordSalt, user.passwordSalt)))
+      .catch(() => console.error("Failed to upgrade a password hash", "[redacted]"));
   }
 
   const session = await createSession({ userId: user.id });

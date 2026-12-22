@@ -15,12 +15,51 @@ export function generateSecureRandomString(): string {
   return id;
 }
 
+/** For random secrets only. Passwords need hashPassword. */
 export async function hashSecret(secret: string): Promise<Uint8Array> {
   const secretBytes = new TextEncoder().encode(secret);
   const secretHashBuffer = await crypto.subtle.digest("SHA-256", secretBytes);
   const uint8Array = new Uint8Array(secretHashBuffer);
 
   return uint8Array;
+}
+
+type StoredPassword = { passwordHash: Uint8Array; passwordSalt: string };
+
+// The salt names its algorithm. Salts without this prefix belong to old SHA-256 hashes.
+const pbkdf2Prefix = "pbkdf2-sha256-600000$";
+
+export async function hashPassword(password: string): Promise<StoredPassword> {
+  const passwordSalt = pbkdf2Prefix + generateSecureRandomString();
+  return { passwordSalt, passwordHash: await pbkdf2(password, passwordSalt) };
+}
+
+export async function verifyPassword(password: string, stored: StoredPassword): Promise<boolean> {
+  const hash = isOutdatedPassword(stored)
+    ? await hashSecret(password + stored.passwordSalt)
+    : await pbkdf2(password, stored.passwordSalt);
+  return constantTimeEqual(hash, stored.passwordHash);
+}
+
+export function isOutdatedPassword({ passwordSalt }: Pick<StoredPassword, "passwordSalt">) {
+  return !passwordSalt.startsWith(pbkdf2Prefix);
+}
+
+// Deployed Workers can reject more than 100,000 iterations per call, so chain six calls.
+async function pbkdf2(password: string, salt: string): Promise<Uint8Array> {
+  const encoder = new TextEncoder();
+  const params = {
+    name: "PBKDF2",
+    hash: "SHA-256",
+    salt: encoder.encode(salt),
+    iterations: 100_000,
+  };
+  let derived = encoder.encode(password);
+  for (let round = 0; round < 6; round++) {
+    const key = await crypto.subtle.importKey("raw", derived, "PBKDF2", false, ["deriveBits"]);
+    derived = new Uint8Array(await crypto.subtle.deriveBits(params, key, 256));
+  }
+  return derived;
 }
 
 export function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {

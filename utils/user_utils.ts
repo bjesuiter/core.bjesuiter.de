@@ -6,7 +6,7 @@ import { UserDB, UsersTable } from "@/lib/db/schemas/users.table.ts";
 import { eq, sql } from "drizzle-orm";
 import { err, ok, Result, ResultAsync } from "neverthrow";
 import z from "zod/v4";
-import { generateSecureRandomString, hashSecret } from "./auth_helpers.ts";
+import { generateSecureRandomString, hashPassword } from "./auth_helpers.ts";
 import { envStore } from "./env_store.ts";
 import { dbSafeExecute } from "../lib/db/neverthrow/helpers.ts";
 import { DbExecutionError } from "../lib/db/neverthrow/helpers.ts";
@@ -88,25 +88,18 @@ export async function registerUser(
     return err(RegisterUserErrors.LabelInvalid);
   }
 
-  // Step 4: generate salt for the new user
-  const salt = generateSecureRandomString();
-  const passwordPlusSalt = password + salt;
-
-  const passwordHash = await hashSecret(passwordPlusSalt);
-
   const newUser: UserDB = {
     id: crypto.randomUUID(),
     label: parsedLabel.data,
     email: parsedEmail.data,
-    passwordHash: passwordHash,
-    passwordSalt: salt,
+    ...(await hashPassword(parsedPassword.data)),
   };
 
   // The existing schema has no unique email index. Check availability in the write itself.
   const inserted = await db.all(sql`
     insert into ${UsersTable} (id, email, label, password_hash, password_salt)
     select ${newUser.id}, ${newUser.email}, ${newUser.label},
-      ${sql.param(passwordHash, UsersTable.passwordHash)}, ${newUser.passwordSalt}
+      ${sql.param(newUser.passwordHash, UsersTable.passwordHash)}, ${newUser.passwordSalt}
     where not exists (
       select 1 from ${UsersTable} where lower(${UsersTable.email}) = ${newUser.email}
     )
