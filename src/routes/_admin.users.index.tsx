@@ -8,7 +8,7 @@ import { requireUser } from "@/src/auth";
 
 const getData = createServerFn({ method: "GET" })
   .middleware([requireUser])
-  .handler(() => load());
+  .handler(({ context }) => load(context.user));
 export const Route = createFileRoute("/_admin/users/")({
   loader: () => getData(),
   component: Page,
@@ -39,7 +39,9 @@ function Page() {
               <td className="border border-gray-300 px-2 py-1">{user.email}</td>
               <td className="border border-gray-300 px-2 py-1">{user.label}</td>
               <td className="border border-gray-300 px-2 py-2 flex gap-2">
-                <NavButton href={`/users/${encodeURIComponent(user.email)}/edit`}>Edit</NavButton>
+                {user.canEdit && (
+                  <NavButton href={`/users/${encodeURIComponent(user.email)}/edit`}>Edit</NavButton>
+                )}
                 <DeleteButton action={`/users/${encodeURIComponent(user.email)}/delete`} />
               </td>
             </tr>

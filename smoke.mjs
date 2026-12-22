@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import { Miniflare, Response } from "miniflare";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -18,6 +19,9 @@ const user = [
   },
   text("salt"),
 ];
+const profiles = new DatabaseSync(":memory:");
+profiles.exec(`CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT NOT NULL,label TEXT NOT NULL);
+INSERT INTO users VALUES ('u','user@example.test','Example'),('r','root@example.test','Root'),('other','taken@example.test','Taken');`);
 const root = ".cloudflare/output/v1/workers/default/bundle";
 const config = JSON.parse(readFileSync(root + "/../worker.config.json", "utf8"));
 assert.equal(config.name, "coresvc");
@@ -85,9 +89,12 @@ const mf = new Miniflare({
         assert.equal(url.hostname, "db.example.test");
         const { sql, args } = (await req.json()).requests[0].stmt;
         let rows = [];
-        if (sql.includes('from "users"'))
-          rows = [sql.includes("password_hash") ? user : user.slice(0, 3)];
-        else if (sql.includes('from "connected_services"')) {
+        if (sql.includes('from "users"') && sql.includes("password_hash")) rows = [user];
+        else if (sql.includes('from "users"') || sql.startsWith('update "users"')) {
+          const stmt = profiles.prepare(sql);
+          stmt.setReturnArrays(true);
+          rows = stmt.all(...args.map((a) => a.value)).map((row) => row.map(text));
+        } else if (sql.includes('from "connected_services"')) {
           const service = [
             "service",
             "u",
@@ -163,7 +170,10 @@ async function check(path, status, body, headers) {
   console.log(path.startsWith("/ddns/") ? "/ddns/[redacted]" : path, res.status);
   assert.equal(res.status, status);
   if (status === 303)
-    assert.equal(res.headers.get("location"), path === "/login" ? "/home" : "/login");
+    assert.equal(
+      res.headers.get("location"),
+      path === "/login" ? "/home" : headers?.cookie && path.endsWith("/edit") ? "/users" : "/login",
+    );
   return html;
 }
 try {
@@ -234,6 +244,48 @@ try {
   await check("/users/add", 400, new URLSearchParams({ label: "missing option" }), authenticated);
   await check("/ddns-profiles/add", 303, new URLSearchParams({ profile_name: "" }));
 
+  const edit = "/users/user%40example.test/edit";
+  const changes = (email, label = "Changed", id = "u") => new URLSearchParams({ email, label, id });
+  await check(edit, 303, changes("changed@example.test"));
+  await check(
+    "/users/taken%40example.test/edit",
+    403,
+    changes("changed@example.test", "Bad", "other"),
+    authenticated,
+  );
+  await check(edit, 409, changes("changed@example.test", "Bad", "other"), authenticated);
+  assert.match(await check(edit, 200, changes("invalid"), authenticated), /valid email/);
+  assert.match(
+    await check(edit, 200, changes("user@example.test", "   "), authenticated),
+    /display name/,
+  );
+  assert.match(
+    await check(edit, 200, changes("TAKEN@example.test"), authenticated),
+    /already in use/,
+  );
+  assert.match(await check(edit, 200, changes("root@example.test"), authenticated), /reserved/);
+  await check(edit, 303, changes("Changed@Example.test", "  New name  "), authenticated);
+  const saved = await check("/users/changed%40example.test/edit", 200, null, authenticated);
+  assert.match(saved, /New name/);
+  assert.match(saved, /changed@example.test/);
+  user[0] = text("r");
+  user[1] = text("root@example.test");
+  assert.match(
+    await check(
+      "/users/root%40example.test/edit",
+      200,
+      changes("other@example.test", "Root", "r"),
+      authenticated,
+    ),
+    /root email cannot/,
+  );
+  await check(
+    "/users/changed%40example.test/edit",
+    303,
+    changes("changed@example.test", "Edited by root"),
+    authenticated,
+  );
+  assert.match(await check("/users", 200, null, authenticated), /Edited by root/);
   await check("/logout", 303, "logout", authenticated);
   await check("/home", 303, null, authenticated);
   const headers = {
@@ -253,4 +305,5 @@ try {
   assert.ok(aaaa && updated);
 } finally {
   await mf.dispose();
+  profiles.close();
 }

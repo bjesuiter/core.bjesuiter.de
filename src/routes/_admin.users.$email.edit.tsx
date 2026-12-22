@@ -39,22 +39,28 @@ function Page() {
             }
           />
 
-          <form
-            method="post"
-            action={`/users/edit/${user.email}`}
-            className="flex flex-col gap-6 max-w-md mt-6"
-          >
+          <form method="post" className="flex flex-col gap-6 max-w-md mt-6">
+            {data.error && (
+              <p role="alert" className="text-red-600">
+                {data.error}
+              </p>
+            )}
             <FormFieldWithLabel label="ID" forId="id">
-              <input type="text" name="id" id="id" defaultValue={user.id} disabled />
+              <input type="text" name="id" id="id" defaultValue={user.id} readOnly />
             </FormFieldWithLabel>
             <FormFieldWithLabel label="E-Mail" forId="email">
-              <input type="email" name="email" id="email" defaultValue={user.email} />
+              <input
+                type="email"
+                name="email"
+                id="email"
+                defaultValue={user.email}
+                required
+                readOnly={data.isRoot}
+              />
             </FormFieldWithLabel>
             <FormFieldWithLabel label="Display Name" forId="label">
-              <input type="text" id="label" name="label" defaultValue={user.label} />
+              <input type="text" id="label" name="label" defaultValue={user.label} required />
             </FormFieldWithLabel>
-
-            {/* <p>TODO: build a password change component</p> */}
             <button type="submit" className="primary-btn">
               Save
             </button>
