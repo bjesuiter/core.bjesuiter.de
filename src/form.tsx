@@ -31,7 +31,8 @@ export async function invalidateAdmin(client: QueryClient, resource: string) {
   const filters = {
     queryKey: ["admin"],
     predicate: ({ queryKey }: { queryKey: readonly unknown[] }) =>
-      resource === "users" || affected.includes(String(queryKey[1])),
+      queryKey[2] !== "revalidate" &&
+      (resource === "users" || affected.includes(String(queryKey[1]))),
   };
   // Let pending route loaders settle before invalidating. Cancelling an initial
   // fetch would reject the navigation that is waiting for it.
