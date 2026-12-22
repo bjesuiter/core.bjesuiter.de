@@ -6,7 +6,7 @@ import { err, ResultAsync } from "neverthrow";
 // TODO: FIX: This api client is the one and only for ALL users
 let cfApiClientCache: Cloudflare | undefined;
 
-export function getCfApiClient(apiToken = envStore.CLOUDFLARE_DDNS_API_TOKEN) {
+function getCfApiClient(apiToken = envStore.CLOUDFLARE_DDNS_API_TOKEN) {
   // Don't use cache if custom apiToken provided (for multi-user support)
   if (apiToken !== envStore.CLOUDFLARE_DDNS_API_TOKEN) {
     return new Cloudflare({

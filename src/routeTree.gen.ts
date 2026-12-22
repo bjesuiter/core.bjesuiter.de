@@ -23,9 +23,6 @@ import { Route as ConnectedServicesAddNewRouteImport } from './routes/connected-
 import { Route as DdnsProfilesAddRouteImport } from './routes/ddns-profiles.add'
 import { Route as DdnsDdnsProfileIdRouteImport } from './routes/ddns.$ddnsProfileId'
 import { Route as DdnsAddRouteImport } from './routes/ddns.add'
-import { Route as DevCfRouteImport } from './routes/dev.cf'
-import { Route as DevTsrestRouteImport } from './routes/dev.tsrest'
-import { Route as DevWebawesomeRouteImport } from './routes/dev.webawesome'
 import { Route as UsersAddRouteImport } from './routes/users.add'
 import { Route as UtilsRegisterRootRouteImport } from './routes/utils.register-root'
 import { Route as ConnectedServicesIdDeleteRouteImport } from './routes/connected-services.$id.delete'
@@ -109,21 +106,6 @@ const DdnsAddRoute = DdnsAddRouteImport.update({
   path: '/ddns/add',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DevCfRoute = DevCfRouteImport.update({
-  id: '/dev/cf',
-  path: '/dev/cf',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DevTsrestRoute = DevTsrestRouteImport.update({
-  id: '/dev/tsrest',
-  path: '/dev/tsrest',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DevWebawesomeRoute = DevWebawesomeRouteImport.update({
-  id: '/dev/webawesome',
-  path: '/dev/webawesome',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const UsersAddRoute = UsersAddRouteImport.update({
   id: '/add',
   path: '/add',
@@ -202,9 +184,6 @@ export interface FileRoutesByFullPath {
   '/ddns-profiles/add': typeof DdnsProfilesAddRoute
   '/ddns/$ddnsProfileId': typeof DdnsDdnsProfileIdRoute
   '/ddns/add': typeof DdnsAddRoute
-  '/dev/cf': typeof DevCfRoute
-  '/dev/tsrest': typeof DevTsrestRoute
-  '/dev/webawesome': typeof DevWebawesomeRoute
   '/users/add': typeof UsersAddRoute
   '/utils/register-root': typeof UtilsRegisterRootRoute
   '/connected-services/$id/delete': typeof ConnectedServicesIdDeleteRoute
@@ -233,9 +212,6 @@ export interface FileRoutesByTo {
   '/ddns-profiles/add': typeof DdnsProfilesAddRoute
   '/ddns/$ddnsProfileId': typeof DdnsDdnsProfileIdRoute
   '/ddns/add': typeof DdnsAddRoute
-  '/dev/cf': typeof DevCfRoute
-  '/dev/tsrest': typeof DevTsrestRoute
-  '/dev/webawesome': typeof DevWebawesomeRoute
   '/users/add': typeof UsersAddRoute
   '/utils/register-root': typeof UtilsRegisterRootRoute
   '/connected-services/$id/delete': typeof ConnectedServicesIdDeleteRoute
@@ -265,9 +241,6 @@ export interface FileRoutesById {
   '/ddns-profiles/add': typeof DdnsProfilesAddRoute
   '/ddns/$ddnsProfileId': typeof DdnsDdnsProfileIdRoute
   '/ddns/add': typeof DdnsAddRoute
-  '/dev/cf': typeof DevCfRoute
-  '/dev/tsrest': typeof DevTsrestRoute
-  '/dev/webawesome': typeof DevWebawesomeRoute
   '/users/add': typeof UsersAddRoute
   '/utils/register-root': typeof UtilsRegisterRootRoute
   '/connected-services/$id/delete': typeof ConnectedServicesIdDeleteRoute
@@ -298,9 +271,6 @@ export interface FileRouteTypes {
     | '/ddns-profiles/add'
     | '/ddns/$ddnsProfileId'
     | '/ddns/add'
-    | '/dev/cf'
-    | '/dev/tsrest'
-    | '/dev/webawesome'
     | '/users/add'
     | '/utils/register-root'
     | '/connected-services/$id/delete'
@@ -329,9 +299,6 @@ export interface FileRouteTypes {
     | '/ddns-profiles/add'
     | '/ddns/$ddnsProfileId'
     | '/ddns/add'
-    | '/dev/cf'
-    | '/dev/tsrest'
-    | '/dev/webawesome'
     | '/users/add'
     | '/utils/register-root'
     | '/connected-services/$id/delete'
@@ -360,9 +327,6 @@ export interface FileRouteTypes {
     | '/ddns-profiles/add'
     | '/ddns/$ddnsProfileId'
     | '/ddns/add'
-    | '/dev/cf'
-    | '/dev/tsrest'
-    | '/dev/webawesome'
     | '/users/add'
     | '/utils/register-root'
     | '/connected-services/$id/delete'
@@ -389,9 +353,6 @@ export interface RootRouteChildren {
   UsersRoute: typeof UsersRouteWithChildren
   DdnsDdnsProfileIdRoute: typeof DdnsDdnsProfileIdRoute
   DdnsAddRoute: typeof DdnsAddRoute
-  DevCfRoute: typeof DevCfRoute
-  DevTsrestRoute: typeof DevTsrestRoute
-  DevWebawesomeRoute: typeof DevWebawesomeRoute
   UtilsRegisterRootRoute: typeof UtilsRegisterRootRoute
   DdnsIdEditRoute: typeof DdnsIdEditRoute
 }
@@ -494,27 +455,6 @@ declare module '@tanstack/react-router' {
       path: '/ddns/add'
       fullPath: '/ddns/add'
       preLoaderRoute: typeof DdnsAddRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dev/cf': {
-      id: '/dev/cf'
-      path: '/dev/cf'
-      fullPath: '/dev/cf'
-      preLoaderRoute: typeof DevCfRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dev/tsrest': {
-      id: '/dev/tsrest'
-      path: '/dev/tsrest'
-      fullPath: '/dev/tsrest'
-      preLoaderRoute: typeof DevTsrestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dev/webawesome': {
-      id: '/dev/webawesome'
-      path: '/dev/webawesome'
-      fullPath: '/dev/webawesome'
-      preLoaderRoute: typeof DevWebawesomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/users/add': {
@@ -679,9 +619,6 @@ const rootRouteChildren: RootRouteChildren = {
   UsersRoute: UsersRouteWithChildren,
   DdnsDdnsProfileIdRoute: DdnsDdnsProfileIdRoute,
   DdnsAddRoute: DdnsAddRoute,
-  DevCfRoute: DevCfRoute,
-  DevTsrestRoute: DevTsrestRoute,
-  DevWebawesomeRoute: DevWebawesomeRoute,
   UtilsRegisterRootRoute: UtilsRegisterRootRoute,
   DdnsIdEditRoute: DdnsIdEditRoute,
 }
