@@ -70,20 +70,18 @@ export async function loadView<T extends object>(
   if (serverContext?.submitted) return serverContext.data;
   if (serverContext) client.setQueryData(options.queryKey, serverContext.data);
   else {
-    // Reopening an uncontrolled edit form must wait for its previous save.
-    const [, resource, action, target] = options.queryKey;
-    if (action === "edit") {
-      const filter = { mutationKey: ["save", resource, target] };
-      if (client.isMutating(filter)) {
-        await new Promise<void>((resolve) => {
-          const unsubscribe = client.getMutationCache().subscribe(() => {
-            if (!client.isMutating(filter)) {
-              unsubscribe();
-              resolve();
-            }
-          });
+    // Forms can share defaults across routes (edit, duplicate, service selectors).
+    // Let pending writes finish before mounting uncontrolled fields.
+    const filter = { mutationKey: ["admin-write"] };
+    if (client.isMutating(filter)) {
+      await new Promise<void>((resolve) => {
+        const unsubscribe = client.getMutationCache().subscribe(() => {
+          if (!client.isMutating(filter)) {
+            unsubscribe();
+            resolve();
+          }
         });
-      }
+      });
     }
     await client.fetchQuery(options);
   }
@@ -116,7 +114,7 @@ export function useAdminForm<T>(
   const client = useQueryClient();
   const submit = useServerFn(save);
   const mutation = useMutation({
-    mutationKey: ["save", resource, target],
+    mutationKey: ["admin-write", resource, target],
     gcTime: 0,
     mutationFn: (data: FormData) => submit({ data }),
     onSuccess: async (result) => {

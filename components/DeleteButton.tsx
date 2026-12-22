@@ -16,6 +16,7 @@ export function DeleteButton({
   const submit = useServerFn(remove);
 
   const mutation = useMutation({
+    mutationKey: ["admin-write", resource, id],
     mutationFn: () => submit({ data: id }),
     onSuccess: async () => {
       await invalidateAdmin(client, resource);
