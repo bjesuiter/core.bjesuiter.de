@@ -1,6 +1,6 @@
 import { db } from "@/lib/db/index.ts";
 import { UsersTable } from "@/lib/db/schemas/users.table.ts";
-import { createSession, sessionCookie } from "@/utils/auth.ts";
+import { createSession, deleteSession, sessionCookie } from "@/utils/auth.ts";
 import { hashPassword, isOutdatedPassword, verifyPassword } from "@/utils/auth_helpers.ts";
 import { getUserByEmail, GetUserErrors } from "@/utils/user_utils.ts";
 import { and, eq } from "drizzle-orm";
@@ -56,6 +56,15 @@ export async function login(req: Request) {
   }
 
   const session = await createSession({ userId: user.id });
+
+  // A password change ends the sessions it finds. If it came first, this session is too late.
+  const [current] = await db.select().from(UsersTable).where(eq(UsersTable.id, user.id));
+  const unchanged = current?.passwordSalt === user.passwordSalt;
+  if (!current || !(unchanged || (await verifyPassword(parsedPassword.data, current)))) {
+    await deleteSession(session.id);
+    return new Response("User or password is incorrect", { status: 401 });
+  }
+
   const headers = new Headers({ "Set-Cookie": sessionCookie(session.token) });
   // TODO: allow user to return to the url he was trying to access before the login prompt
   // If not set, redirect to /home

@@ -505,6 +505,22 @@ const tests: Record<string, (logins: Logins) => Promise<void>> = {
     await request("/login", { status: 401, form: wrong });
     assert.equal(salt("alice@example.test"), upgraded);
 
+    // Two logins at once upgrade the same hash. Both must succeed.
+    old.run(passwordHash, alice);
+    await Promise.all([login("alice"), login("alice")]);
+
+    // The password changes after it was checked and before the session exists.
+    old.run(passwordHash, alice);
+    db.prepare("DELETE FROM sessions WHERE user_id = ?").run(alice);
+    db.exec(`CREATE TRIGGER race AFTER DELETE ON login_attempts BEGIN
+      UPDATE users SET password_salt = 'raced' WHERE id = '${alice}'; END`);
+    await request("/login", {
+      status: 401,
+      form: { email: "alice@example.test", password: "password" },
+    });
+    db.exec("DROP TRIGGER race");
+    assert.equal(all("SELECT id FROM sessions WHERE user_id = ?", alice).length, 0);
+
     // A failed upgrade must not block the login.
     old.run(passwordHash, alice);
     failSql = /update "users"/;
