@@ -265,8 +265,8 @@ const redirected = async (path: string, to: string, options?: Options) => {
   assert.equal(res.headers.get("location"), to, path);
   return res;
 };
-async function login(name: string) {
-  const form = { email: `${name}@example.test`, password: "password" };
+async function login(name: string, password = "password") {
+  const form = { email: `${name}@example.test`, password };
   const cookie = (await redirected("/login", "/home", { form })).headers.get("set-cookie");
   assert.ok(cookie);
   assert.match(cookie, /session_token=/);
@@ -326,7 +326,7 @@ const tests: Record<string, (logins: Logins) => Promise<void>> = {
       form: { email: "alice@example.test", password: "bad" },
     });
     await redirected("/", "/login");
-    for (const path of ["/home", "/users/add", "/ddns-profiles/add"])
+    for (const path of ["/home", "/users/add", "/ddns-profiles/add", "/account/password"])
       await redirected(path, "/login");
     for (const path of [
       "/users/add",
@@ -334,6 +334,7 @@ const tests: Record<string, (logins: Logins) => Promise<void>> = {
       "/users/bob%40example.test/delete",
       `/connected-services/${aliceService}/delete`,
       `/ddns-profiles/${aliceProfile}/duplicate`,
+      "/account/password",
       "/logout",
     ])
       await redirected(path, "/login", { body: "test" });
@@ -357,6 +358,7 @@ const tests: Record<string, (logins: Logins) => Promise<void>> = {
       [`/ddns-profiles/${aliceProfile}/edit`, "Alice DNS"],
       [`/ddns-profiles/${aliceProfile}/duplicate`, "Home Copy"],
       ["/permissions", "Permissions"],
+      ["/account/password", "Repeat New Password"],
     ]) {
       const { text } = await request(path, { headers: asAlice });
       assert.ok(text.includes(expected), path);
@@ -562,6 +564,111 @@ const tests: Record<string, (logins: Logins) => Promise<void>> = {
     );
     assert.equal(parallel.filter((status) => status === 401).length, 5);
     assert.equal(parallel.filter((status) => status === 429).length, 7);
+    db.exec("DELETE FROM login_attempts");
+  },
+
+  async "password change"({ asAlice, asBob }) {
+    const path = "/account/password";
+    const save = saveFn("_admin.account.password");
+    const user = (id: string) => ({ ...one("SELECT * FROM users WHERE id = ?", id) });
+    const change = (current: string, next: string, repeat = next) => ({
+      current_password: current,
+      new_password: next,
+      repeat_password: repeat,
+      id: bob,
+      email: "bob@example.test",
+      user_id: bob,
+      _target: bob,
+    });
+    const secretFree = (text: string) => {
+      const { password_hash, password_salt } = user(alice);
+      const hash = Buffer.from(password_hash as Uint8Array);
+      for (const secret of [hash.toString("base64"), hash.toString("hex"), hash.join(",")])
+        assert.ok(!text.includes(secret));
+      assert.ok(!text.includes(String(password_salt)));
+      assert.doesNotMatch(text, /-secret|pbkdf2/);
+      return text;
+    };
+    const native = async (form: Record<string, string>, options: Options = {}) =>
+      secretFree((await request(path, { headers: asAlice, form, ...options })).text);
+    const viaRpc = async (form: Record<string, string>, headers: Headers = asAlice) =>
+      secretFree((await rpc(save, { headers, form })).text);
+    const [aliceBefore, bobBefore] = [user(alice), user(bob)];
+    const page = secretFree((await request(path, { headers: asAlice })).text);
+    for (const [name, autocomplete] of [
+      ["current_password", "current-password"],
+      ["new_password", "new-password"],
+      ["repeat_password", "new-password"],
+    ]) {
+      assert.ok(page.includes(`for="${name}"`), name);
+      const input = page.match(new RegExp(`<input[^>]*id="${name}"[^>]*>`))?.[0] ?? "";
+      assert.match(input, new RegExp(`autocomplete="${autocomplete}"`, "i"));
+      assert.ok(input.includes(`name="${name}"`), name);
+    }
+
+    const other = await login("alice");
+    const rejected: FormCase[] = [
+      [change("", "first-secret"), /Enter your current password/],
+      [change("password", "secret7"), /at least 8 characters/],
+      [change("password", "first-secret", "other-secret"), /do not match/],
+      [change("same-secret", "same-secret"), /must differ/],
+    ];
+    for (const [form, message] of rejected) {
+      assert.match(await native(form), message);
+      assert.match(await viaRpc(form), message);
+    }
+    assert.equal(all("SELECT * FROM login_attempts").length, 0);
+    const wrong = change("wrong-secret", "first-secret");
+    assert.match(await native(wrong), /current password is incorrect/);
+    assert.match(await viaRpc(wrong), /current password is incorrect/);
+    assert.equal(one("SELECT failures FROM login_attempts").failures, 2);
+
+    // Clearing the failures happens between reading the old salt and writing the new one.
+    db.exec(`CREATE TRIGGER race AFTER DELETE ON login_attempts BEGIN
+      UPDATE users SET password_salt = 'raced' WHERE id = '${alice}'; END`);
+    assert.match(await native(change("password", "first-secret")), /changed in the meantime/);
+    db.exec("DROP TRIGGER race");
+    assert.deepEqual(user(alice), { ...aliceBefore, password_salt: "raced" });
+    db.prepare("UPDATE users SET password_salt = ? WHERE id = ?").run(
+      aliceBefore.password_salt,
+      alice,
+    );
+    failSql = /delete from "sessions"/;
+    await native(change("password", "first-secret"), { status: 500 });
+    failSql = null;
+    assert.deepEqual(user(alice), aliceBefore);
+    await request("/home", { headers: other });
+
+    const success = /password was changed.*other devices were signed out/;
+    assert.match(await native(change("password", "first-secret")), success);
+    await request("/home", { headers: asAlice });
+    await redirected("/home", "/login", { headers: other });
+    await request("/home", { headers: asBob });
+    await request("/login", {
+      status: 401,
+      form: { email: "alice@example.test", password: "password" },
+    });
+    const second = await login("alice", "first-secret");
+
+    assert.match(await viaRpc(change("first-secret", "password")), /changed/);
+    await request("/home", { headers: asAlice });
+    await redirected("/home", "/login", { headers: second });
+    await login("alice");
+    assert.deepEqual(user(bob), bobBefore);
+
+    const from = (address: string) => ({ ...asAlice, "cf-connecting-ip": address });
+    const headers = from("192.0.2.20");
+    for (let i = 0; i < 4; i++) assert.match(await viaRpc(wrong, headers), /is incorrect/);
+    assert.match(await native(wrong, { headers }), /is incorrect/);
+    const valid = change("password", "first-secret");
+    assert.match(await native(valid, { headers, status: 429 }), /Try again in \d+ seconds/);
+    assert.match(await viaRpc(valid, headers), /Try again in \d+ seconds/);
+    await request("/login", {
+      status: 429,
+      headers: { "cf-connecting-ip": "192.0.2.20" },
+      form: { email: "alice@example.test", password: "password" },
+    });
+    assert.match(await viaRpc(wrong, from("192.0.2.21")), /is incorrect/);
     db.exec("DELETE FROM login_attempts");
   },
 

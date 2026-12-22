@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon.tsx";
 
 export function PasswordInput(props: {
+  id?: string;
   placeholder?: string;
   inputName?: string;
   autocomplete?: string;
@@ -22,6 +23,7 @@ export function PasswordInput(props: {
         )}
       </button>
       <input
+        id={props.id}
         type={showPassword ? "text" : "password"}
         autoComplete={props.autocomplete ?? "current-password"}
         name={props.inputName ?? "password"}

@@ -36,6 +36,11 @@ export default function Menu(props: { className?: string; currentPath: string })
       label: "Manage Permissions (TODO)",
       isActive: props.currentPath === "/permissions",
     },
+    {
+      href: "/account/password",
+      label: "Change Password",
+      isActive: props.currentPath === "/account/password",
+    },
   ];
 
   return (

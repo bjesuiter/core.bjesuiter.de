@@ -10,7 +10,9 @@ Login, logout and DDNS retain their HTTP request and response contracts.
 Administrative deletes require POST. Reading a delete URL returns 405 after authentication.
 
 Only the root account (CORE_ROOT_USER_EMAIL) can add and delete users and see or
-end other users' sessions. Users can edit their own profile. A connected service
+end other users' sessions. Users can edit their own profile.
+All users can change their own password, which signs out their other devices and
+counts wrong current passwords as failed logins. A connected service
 or user can only be deleted once no DDNS profile or service depends on it.
 After five failed logins in a row an IP address (IPv6: a /64 network) has to wait
 30 seconds. The wait doubles with each further failure up to one hour. A

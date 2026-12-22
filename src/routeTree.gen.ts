@@ -17,6 +17,7 @@ import { Route as AdminLogoutRouteImport } from './routes/_admin.logout'
 import { Route as AdminPermissionsRouteImport } from './routes/_admin.permissions'
 import { Route as DdnsDdnsProfileIdRouteImport } from './routes/ddns.$ddnsProfileId'
 import { Route as UtilsRegisterRootRouteImport } from './routes/utils.register-root'
+import { Route as AdminAccountPasswordRouteImport } from './routes/_admin.account.password'
 import { Route as AdminConnectedServicesIndexRouteImport } from './routes/_admin.connected-services.index'
 import { Route as AdminConnectedServicesAddRouteImport } from './routes/_admin.connected-services.add'
 import { Route as AdminDdnsProfilesIndexRouteImport } from './routes/_admin.ddns-profiles.index'
@@ -72,6 +73,11 @@ const UtilsRegisterRootRoute = UtilsRegisterRootRouteImport.update({
   id: '/utils/register-root',
   path: '/utils/register-root',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminAccountPasswordRoute = AdminAccountPasswordRouteImport.update({
+  id: '/account/password',
+  path: '/account/password',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminConnectedServicesIndexRoute =
   AdminConnectedServicesIndexRouteImport.update({
@@ -170,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/permissions': typeof AdminPermissionsRoute
   '/ddns/$ddnsProfileId': typeof DdnsDdnsProfileIdRoute
   '/utils/register-root': typeof UtilsRegisterRootRoute
+  '/account/password': typeof AdminAccountPasswordRoute
   '/connected-services/add': typeof AdminConnectedServicesAddRoute
   '/ddns-profiles/add': typeof AdminDdnsProfilesAddRoute
   '/users/add': typeof AdminUsersAddRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByTo {
   '/permissions': typeof AdminPermissionsRoute
   '/ddns/$ddnsProfileId': typeof DdnsDdnsProfileIdRoute
   '/utils/register-root': typeof UtilsRegisterRootRoute
+  '/account/password': typeof AdminAccountPasswordRoute
   '/connected-services/add': typeof AdminConnectedServicesAddRoute
   '/ddns-profiles/add': typeof AdminDdnsProfilesAddRoute
   '/users/add': typeof AdminUsersAddRoute
@@ -222,6 +230,7 @@ export interface FileRoutesById {
   '/_admin/permissions': typeof AdminPermissionsRoute
   '/ddns/$ddnsProfileId': typeof DdnsDdnsProfileIdRoute
   '/utils/register-root': typeof UtilsRegisterRootRoute
+  '/_admin/account/password': typeof AdminAccountPasswordRoute
   '/_admin/connected-services/add': typeof AdminConnectedServicesAddRoute
   '/_admin/ddns-profiles/add': typeof AdminDdnsProfilesAddRoute
   '/_admin/users/add': typeof AdminUsersAddRoute
@@ -249,6 +258,7 @@ export interface FileRouteTypes {
     | '/permissions'
     | '/ddns/$ddnsProfileId'
     | '/utils/register-root'
+    | '/account/password'
     | '/connected-services/add'
     | '/ddns-profiles/add'
     | '/users/add'
@@ -274,6 +284,7 @@ export interface FileRouteTypes {
     | '/permissions'
     | '/ddns/$ddnsProfileId'
     | '/utils/register-root'
+    | '/account/password'
     | '/connected-services/add'
     | '/ddns-profiles/add'
     | '/users/add'
@@ -300,6 +311,7 @@ export interface FileRouteTypes {
     | '/_admin/permissions'
     | '/ddns/$ddnsProfileId'
     | '/utils/register-root'
+    | '/_admin/account/password'
     | '/_admin/connected-services/add'
     | '/_admin/ddns-profiles/add'
     | '/_admin/users/add'
@@ -383,6 +395,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/utils/register-root'
       preLoaderRoute: typeof UtilsRegisterRootRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_admin/account/password': {
+      id: '/_admin/account/password'
+      path: '/account/password'
+      fullPath: '/account/password'
+      preLoaderRoute: typeof AdminAccountPasswordRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/_admin/connected-services/': {
       id: '/_admin/connected-services/'
@@ -503,6 +522,7 @@ interface AdminRouteChildren {
   AdminHomeRoute: typeof AdminHomeRoute
   AdminLogoutRoute: typeof AdminLogoutRoute
   AdminPermissionsRoute: typeof AdminPermissionsRoute
+  AdminAccountPasswordRoute: typeof AdminAccountPasswordRoute
   AdminConnectedServicesAddRoute: typeof AdminConnectedServicesAddRoute
   AdminDdnsProfilesAddRoute: typeof AdminDdnsProfilesAddRoute
   AdminUsersAddRoute: typeof AdminUsersAddRoute
@@ -525,6 +545,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminHomeRoute: AdminHomeRoute,
   AdminLogoutRoute: AdminLogoutRoute,
   AdminPermissionsRoute: AdminPermissionsRoute,
+  AdminAccountPasswordRoute: AdminAccountPasswordRoute,
   AdminConnectedServicesAddRoute: AdminConnectedServicesAddRoute,
   AdminDdnsProfilesAddRoute: AdminDdnsProfilesAddRoute,
   AdminUsersAddRoute: AdminUsersAddRoute,
