@@ -18,6 +18,7 @@ export default defineConfig(({ mode }) => ({
       STAGE: bindings.text(mode === "development" ? "local" : "workers"),
       CORE_DATABASE_URL: bindings.secret(),
       TURSO_AUTH_TOKEN: bindings.secret(),
+      CORE_ENCRYPTION_KEY: bindings.secret(),
       CORE_ROOT_USER_EMAIL: bindings.secret(),
       CF_VERSION_METADATA: bindings.versionMetadata(),
       // Only the local bootstrap route reads these.

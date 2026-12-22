@@ -5,6 +5,8 @@ import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.tabl
 
 import { and, eq } from "drizzle-orm";
 import z from "zod/v4";
+import { encryptSecret } from "@/utils/encryption.ts";
+import { envStore } from "@/utils/env_store.ts";
 import { validateCfToken } from "@/src/server/services/validateCfToken.ts";
 
 const EditConnectedServiceSchema = z.object({
@@ -83,7 +85,7 @@ export async function load(ctx: AdminRequest) {
     await db
       .update(ConnectedServicesTable)
       .set({
-        api_key: apiKey,
+        api_key: await encryptSecret(apiKey, connectedService.id, envStore.CORE_ENCRYPTION_KEY),
         service_label: serviceLabel,
         updated_at: new Date(),
       })

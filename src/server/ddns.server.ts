@@ -3,6 +3,8 @@ import { db } from "@/lib/db/index.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
 import { DDNSProfilesTable } from "@/lib/db/schemas/ddns_profiles.table.ts";
 import { DnsNameSchema } from "@/schemas/ddns/profileForm.ts";
+import { decryptSecret } from "@/utils/encryption.ts";
+import { envStore } from "@/utils/env_store.ts";
 import { constantTimeEqual } from "@/utils/auth_helpers.ts";
 import { and, eq } from "drizzle-orm";
 import pMap from "p-map";
@@ -30,6 +32,7 @@ export async function updateProfile(req: Request, profileId: string): Promise<Re
       ddnsUsername: DDNSProfilesTable.ddnsUsername,
       ddnsPassword: DDNSProfilesTable.ddnsPassword,
       allowedUserAgent: DDNSProfilesTable.allowedUserAgent,
+      serviceId: ConnectedServicesTable.id,
       apiKey: ConnectedServicesTable.api_key,
       ipv4Enabled: DDNSProfilesTable.ipv4Enabled,
       ipv6Enabled: DDNSProfilesTable.ipv6Enabled,
@@ -79,12 +82,14 @@ export async function updateProfile(req: Request, profileId: string): Promise<Re
     updates.push({ type: "AAAA", content: new URL(`http://[${ip}]`).hostname.slice(1, -1) });
   }
 
-  if (!profile.apiKey) {
+  if (!profile.serviceId || !profile.apiKey) {
     console.error("DDNS profile has no usable connected service");
     return new Response("Internal Server Error - Missing API key", { status: 500 });
   }
 
-  const client = createCloudflareClient(profile.apiKey);
+  const client = createCloudflareClient(
+    await decryptSecret(profile.apiKey, profile.serviceId, envStore.CORE_ENCRYPTION_KEY),
+  );
   const results = await pMap(
     updates.flatMap((update) => profile.dnsRecords.map((record) => ({ record, update }))),
     ({ record, update }) => updateRecord(client, record, update),

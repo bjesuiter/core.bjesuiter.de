@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from "node:sqlite";
 import { generateSQLiteDrizzleJson, generateSQLiteMigration } from "drizzle-kit/api";
@@ -7,6 +7,7 @@ import { Miniflare, type Request, Response } from "miniflare";
 import * as services from "./lib/db/schemas/connected_services.table.ts";
 import * as profiles from "./lib/db/schemas/ddns_profiles.table.ts";
 import * as loginAttempts from "./lib/db/schemas/login_attempts.table.ts";
+import { decryptSecret, encryptSecret } from "./utils/encryption.ts";
 import * as sessions from "./lib/db/schemas/sessions.table.ts";
 import * as users from "./lib/db/schemas/users.table.ts";
 
@@ -127,6 +128,7 @@ const uuid = (digit: string) =>
 const [alice, bob, root] = [uuid("1"), uuid("2"), uuid("3")];
 const [aliceService, bobService, aliceProfile] = [uuid("a"), uuid("b"), uuid("c")];
 const now = new Date().toISOString();
+const encryptionKey = randomBytes(32).toString("base64");
 const passwordHash = createHash("sha256").update("passwordsalt").digest();
 for (const [id, name] of [
   [alice, "alice"],
@@ -161,6 +163,7 @@ async function cloudflare(req: Request, url: URL) {
   const token = req.headers.get("authorization");
   const reply = (result: unknown) =>
     Response.json({ success: true, errors: [], messages: [], result });
+  assert.ok(!token?.includes("$"), "never send an encrypted key");
   if (url.pathname.endsWith("/user/tokens/verify")) {
     if (token === "Bearer invalid") return Response.json({ success: false }, { status: 401 });
     return reply({ id: "t", status: token === "Bearer disabled" ? "disabled" : "active" });
@@ -194,7 +197,12 @@ assert.deepEqual(config.observability.logs, { enabled: true, invocationLogs: fal
 assert.equal(config.workersDev, false);
 assert.equal(config.previewUrls, false);
 assert.equal(config.env.STAGE.value, "workers");
-for (const name of ["CORE_DATABASE_URL", "TURSO_AUTH_TOKEN", "CORE_ROOT_USER_EMAIL"])
+for (const name of [
+  "CORE_DATABASE_URL",
+  "TURSO_AUTH_TOKEN",
+  "CORE_ENCRYPTION_KEY",
+  "CORE_ROOT_USER_EMAIL",
+])
   assert.deepEqual(config.env[name], { type: "secret" });
 assert.ok(!config.env.CORE_ROOT_USER_PASSWORD);
 
@@ -220,6 +228,7 @@ const mf = new Miniflare({
           CORE_ROOT_USER_EMAIL: text("Root@Example.test"),
           CORE_DATABASE_URL: text("libsql://db.example.test"),
           TURSO_AUTH_TOKEN: text("fixture"),
+          CORE_ENCRYPTION_KEY: text(encryptionKey),
         },
       },
       dev: {
@@ -737,8 +746,17 @@ const tests: Record<string, (logins: Logins) => Promise<void>> = {
       form: add("valid-key"),
     });
     assert.match(added.text, /created/);
-    const { id, api_key } = one("SELECT * FROM connected_services WHERE service_label = 'Added'");
-    assert.equal(api_key, "valid-key");
+    const { id } = one("SELECT id FROM connected_services WHERE service_label = 'Added'");
+    const storedKey = () =>
+      String(one("SELECT api_key FROM connected_services WHERE id = ?", id).api_key);
+    const encrypted = storedKey();
+    assert.match(encrypted, /^aes-256-gcm\$/);
+    assert.equal(await decryptSecret(encrypted, String(id), encryptionKey), "valid-key");
+    await assert.rejects(decryptSecret(encrypted, aliceService, encryptionKey));
+    assert.match(
+      (await request(`/connected-services/${id}/revalidate`, { headers: asAlice })).text,
+      /is valid/,
+    );
 
     for (const action of ["edit", "revalidate"])
       assert.match(
@@ -749,10 +767,16 @@ const tests: Record<string, (logins: Logins) => Promise<void>> = {
       headers: asAlice,
       form: { service_label: "Renamed", api_key: "" },
     });
-    assert.deepEqual(
-      { ...one("SELECT service_label, api_key FROM connected_services WHERE id = ?", id) },
-      { service_label: "Renamed", api_key: "valid-key" },
+    assert.equal(
+      one("SELECT service_label FROM connected_services WHERE id = ?", id).service_label,
+      "Renamed",
     );
+    assert.equal(storedKey(), encrypted);
+    await request(`/connected-services/${id}/edit`, {
+      headers: asAlice,
+      form: { service_label: "Renamed", api_key: "new-key" },
+    });
+    assert.equal(await decryptSecret(storedKey(), String(id), encryptionKey), "new-key");
     const remove = async (service: SQLOutputValue, headers: Headers) =>
       (await request(`/connected-services/${service}/delete`, { headers, body: "test" })).text;
     assert.match(await remove(id, asBob), /not found/);
@@ -905,6 +929,14 @@ const tests: Record<string, (logins: Logins) => Promise<void>> = {
     failSql = /update "ddns_profiles"/;
     await ddns("?ip=192.0.2.3");
     failSql = null;
+
+    // Works with keys stored before and after encryption was introduced.
+    const setKey = db.prepare("UPDATE connected_services SET api_key = ? WHERE id = ?");
+    setKey.run(await encryptSecret("alice-key", aliceService, encryptionKey), aliceService);
+    await ddns("?ip=192.0.2.5");
+    assert.ok(cloudflareCalls.length);
+    assert.ok(cloudflareCalls.every(({ token }) => token === "Bearer alice-key"));
+    setKey.run("alice-key", aliceService);
 
     // A profile stored with somebody else's service must not use that token.
     set({ connected_service_id: bobService });

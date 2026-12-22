@@ -3,6 +3,8 @@ import type { AdminRequest } from "./request.server";
 import { db } from "@/lib/db/index.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
 import { and, eq } from "drizzle-orm";
+import { decryptSecret } from "@/utils/encryption.ts";
+import { envStore } from "@/utils/env_store.ts";
 import { validateCfToken } from "@/src/server/services/validateCfToken.ts";
 
 export async function load(ctx: AdminRequest) {
@@ -26,7 +28,10 @@ export async function load(ctx: AdminRequest) {
 
   switch (connectedService.service_type) {
     case "cloudflare": {
-      const cfResult = await validateCfToken(connectedService.api_key);
+      const { api_key, id } = connectedService;
+      const cfResult = await validateCfToken(
+        await decryptSecret(api_key, id, envStore.CORE_ENCRYPTION_KEY),
+      );
       if (!cfResult) {
         return {
           view: "invalid" as const,

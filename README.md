@@ -58,7 +58,9 @@ The login needs the login_attempts table. Run `bun run db-push-prod` before the
 first deployment that includes it. The table is additive, so the previous Deno
 deployment keeps working.
 The Worker uses the existing Turso database. Keep CORE_DATABASE_URL,
-TURSO_AUTH_TOKEN and CORE_ROOT_USER_EMAIL configured as Worker secrets.
+TURSO_AUTH_TOKEN, CORE_ENCRYPTION_KEY and CORE_ROOT_USER_EMAIL configured as
+Worker secrets. CORE_ENCRYPTION_KEY encrypts the stored Cloudflare API keys with
+AES-256-GCM. If it is lost, every API key has to be entered again.
 The email identifies the root account. CORE_ROOT_USER_LABEL and
 CORE_ROOT_USER_PASSWORD are only used by the local bootstrap route and are not
 part of the production configuration.

@@ -3,6 +3,8 @@ import z from "zod/v4";
 
 import { db } from "@/lib/db/index.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
+import { encryptSecret } from "@/utils/encryption.ts";
+import { envStore } from "@/utils/env_store.ts";
 import { validateCfToken } from "@/src/server/services/validateCfToken.ts";
 
 const ConnectedServiceSchema = z.object({
@@ -19,10 +21,12 @@ export async function load({ request, context: { user } }: AdminRequest) {
   if (!(await validateCfToken(parsed.data.api_key)))
     return new Response("Invalid API Key", { status: 400 });
 
+  const id = crypto.randomUUID();
   const now = new Date();
   await db.insert(ConnectedServicesTable).values({
     ...parsed.data,
-    id: crypto.randomUUID(),
+    id,
+    api_key: await encryptSecret(parsed.data.api_key, id, envStore.CORE_ENCRYPTION_KEY),
     owned_by: user.id,
     created_at: now,
     updated_at: now,
