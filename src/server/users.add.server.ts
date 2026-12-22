@@ -1,8 +1,11 @@
 import type { AdminRequest } from "./request.server";
+import { isRootEmail } from "./users.server";
 
 import { generateStrongPassword, registerUser, RegisterUserErrors } from "@/utils/user_utils.ts";
 
 export async function load(ctx: AdminRequest) {
+  if (!isRootEmail(ctx.context.user.email)) return new Response("Forbidden", { status: 403 });
+
   // HANDLE POST REQUEST, IF ANY
   if (ctx.request.method === "POST") {
     const formData = await ctx.request.formData();

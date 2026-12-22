@@ -23,6 +23,17 @@ function Page() {
         </MessageBlock>
       );
     }
+    case "in-use": {
+      const { connectedService, profileCount } = data;
+      return (
+        <MessageBlock title="Delete Connected Service" backUrl="/connected-services">
+          <p>
+            Connected service <span className="font-bold">{connectedService.service_label}</span> is
+            used by {profileCount} DDNS profile(s). Change or delete them first.
+          </p>
+        </MessageBlock>
+      );
+    }
     case "deleted": {
       const { connectedService, params } = data;
       return (

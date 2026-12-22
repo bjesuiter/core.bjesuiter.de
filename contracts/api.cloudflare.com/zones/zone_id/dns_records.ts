@@ -1,10 +1,7 @@
 import { c } from "@/contracts/_contractRouter.ts";
 import * as v from "valibot";
 
-import {
-  cfEnvelope,
-  cfTextFilterOptions,
-} from "@contracts/api.cloudflare.com/_schemas/baseSchemas.ts";
+import { cfEnvelope } from "@contracts/api.cloudflare.com/_schemas/baseSchemas.ts";
 import {
   cfDNSTypes,
   cfRecord,
@@ -19,22 +16,8 @@ export const listDNSRecords = c.router({
       zone_id: v.pipe(v.string(), v.length(32)),
     }),
     query: v.object({
-      comment: v.exactOptional(
-        v.object({
-          ...cfTextFilterOptions.entries,
-          absent: v.exactOptional(v.string()),
-          present: v.exactOptional(v.string()),
-        }),
-      ),
-      tag: v.exactOptional(
-        v.object({
-          ...cfTextFilterOptions.entries,
-          absent: v.exactOptional(v.string()),
-          present: v.exactOptional(v.string()),
-        }),
-      ),
-      content: v.exactOptional(cfTextFilterOptions),
-      name: v.exactOptional(cfTextFilterOptions),
+      // Cloudflare names nested filters with dots. ts-rest would encode an object as name[exact].
+      "name.exact": v.exactOptional(v.string()),
       direction: v.exactOptional(v.union([v.literal("asc"), v.literal("desc")]), "asc"),
       match: v.exactOptional(v.union([v.literal("all"), v.literal("any")]), "all"),
       tag_match: v.exactOptional(v.union([v.literal("all"), v.literal("any")]), "all"),
@@ -87,15 +70,20 @@ export const createDNSRecord = c.router({
   },
 });
 
-export const updateDNSRecord = c.router({
-  update: {
+// PATCH keeps the fields that are not sent, such as proxied, ttl, comment and tags.
+export const editDNSRecord = c.router({
+  edit: {
     path: "/zones/:zone_id/dns_records/:record_id",
-    method: "PUT",
+    method: "PATCH",
     pathParams: v.object({
       zone_id: v.pipe(v.string(), v.length(32)),
       record_id: v.pipe(v.string(), v.length(32)),
     }),
-    body: cfRecord,
+    body: v.object({
+      name: v.string(),
+      type: v.union([v.literal("A"), v.literal("AAAA")]),
+      content: v.string(),
+    }),
     responses: {
       200: v.object({
         ...cfEnvelope.entries,

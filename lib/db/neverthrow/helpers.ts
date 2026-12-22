@@ -3,7 +3,7 @@
 import { ResultAsync } from "neverthrow";
 
 // -------------------
-export enum DbExecutionErrors {
+enum DbExecutionErrors {
   UnknownError = "UnknownError",
   ErrorWithMessage = "ErrorWithMessage",
 }

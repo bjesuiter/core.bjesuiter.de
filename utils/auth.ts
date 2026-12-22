@@ -1,23 +1,16 @@
 import { db } from "@/lib/db/index.ts";
 import { SessionDB, SessionFrontend, SessionsTable } from "@/lib/db/schemas/sessions.table.ts";
-import { eq } from "drizzle-orm";
-import { err, ok, Result, ResultAsync } from "neverthrow";
+import { eq, lt } from "drizzle-orm";
+import { err, ok, Result } from "neverthrow";
 import { Cookie } from "tough-cookie";
 
+import { isProduction } from "./env_store.ts";
 import { UserFrontend, UsersTable } from "../lib/db/schemas/users.table.ts";
 import { constantTimeEqual, generateSecureRandomString, hashSecret } from "./auth_helpers.ts";
 
 /**
  * This Session implementation is based on https://lucia-auth.com/sessions/basic
  */
-
-// Not needed anymore, we use the Session type from the db schema - TODO: delete later
-// export interface Session {
-//   id: string;
-//   userId: string;
-//   secretHash: Uint8Array; // Uint8Array is a byte array
-//   createdAt: Date;
-// }
 
 export interface SessionWithToken extends SessionDB {
   token: string;
@@ -28,6 +21,18 @@ export interface SessionWithToken extends SessionDB {
 // Settings for this module
 // -------------------------
 const sessionExpiresInSeconds = 60 * 60 * 24; // 1 day
+
+export function sessionCookie(token: string, maxAge = sessionExpiresInSeconds): string {
+  return new Cookie({
+    key: "session_token",
+    value: token,
+    maxAge,
+    path: "/",
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: "lax",
+  }).toString();
+}
 
 /**
  * Stores the session hash in Turso.
@@ -47,18 +52,25 @@ export async function createSession({ userId }: { userId: string }): Promise<Ses
     userId,
   };
 
-  await db.insert(SessionsTable).values({
-    id: session.id,
-    secretHash: session.secretHash,
-    createdAt: now,
-    userId,
-  });
+  // Expired sessions are otherwise only removed when their cookie is presented again.
+  const oldest = new Date(now.getTime() - sessionExpiresInSeconds * 1000);
+  await Promise.all([
+    db.insert(SessionsTable).values({
+      id: session.id,
+      secretHash: session.secretHash,
+      createdAt: now,
+      userId,
+    }),
+    db
+      .delete(SessionsTable)
+      .where(lt(SessionsTable.createdAt, oldest))
+      .catch(() => console.error("Failed to remove expired sessions", "[redacted]")),
+  ]);
 
   return session;
 }
 
 enum SessionWithUserErrors {
-  UnknownDbError = "UnknownDbError",
   SessionOrUserNotFound = "SessionOrUserNotFound",
   SessionExpired = "SessionExpired",
 }
@@ -74,23 +86,14 @@ async function getSessionWithUser(
 ): Promise<Result<{ session: SessionDB; user: UserFrontend }, SessionWithUserErrors>> {
   const now = new Date();
 
-  const selectPromise = db
+  // A database outage must not look like an invalid session, so let the error propagate.
+  const result = await db
     .select()
     .from(SessionsTable)
     .where(eq(SessionsTable.id, sessionId))
     .innerJoin(UsersTable, eq(SessionsTable.userId, UsersTable.id))
     .limit(1);
-
-  const selectResult = await ResultAsync.fromPromise(selectPromise, () => {
-    console.error(`getSessionWithUser for sessionId '[redacted]' failed: [redacted]`);
-    return SessionWithUserErrors.UnknownDbError;
-  });
-  if (selectResult.isErr()) {
-    return err(selectResult.error);
-  }
-
-  const result = selectResult.value;
-  if (selectResult.value.length === 0) {
+  if (result.length === 0) {
     return err(SessionWithUserErrors.SessionOrUserNotFound);
   }
 
@@ -162,16 +165,12 @@ export async function deleteSession(sessionId: string): Promise<void> {
 export enum AuthErrors {
   NoSessionTokenCookie = "NoSessionTokenCookie",
   SessionInvalid = "SessionInvalid",
-  SessionNotFoundInDb = "SessionNotFoundInDb",
-  UserNotFoundInDb = "UserNotFoundInDb",
-  UserInvalidInDb = "UserInvalidInDb",
 }
 
 export async function isRequestAuthenticated(
   req: Request,
 ): Promise<Result<{ session: SessionFrontend; user: UserFrontend }, AuthErrors>> {
   // Step 1 - analyze the request
-  console.time("getSessionCookie");
   const reqCookies = req.headers
     .get("cookie")
     ?.split(";")
@@ -183,12 +182,9 @@ export async function isRequestAuthenticated(
     console.log("No session token cookie found - not authenticated");
     return err(AuthErrors.NoSessionTokenCookie);
   }
-  console.timeEnd("getSessionCookie");
 
   // Validate the session and query the session data + user from db
-  console.time("validateSessionToken");
   const userAndSession = await validateSessionToken(sessionTokenCookie.value);
-  console.timeEnd("validateSessionToken");
 
   if (!userAndSession) {
     console.log("Session not found, expired or invalid - not authenticated");

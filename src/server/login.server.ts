@@ -1,8 +1,6 @@
-import { createSession } from "@/utils/auth.ts";
+import { createSession, sessionCookie } from "@/utils/auth.ts";
 import { constantTimeEqual, hashSecret } from "@/utils/auth_helpers.ts";
-import { isProduction } from "@/utils/env_store.ts";
-import { getUserByEmail } from "@/utils/user_utils.ts";
-import { Cookie } from "tough-cookie";
+import { getUserByEmail, GetUserErrors } from "@/utils/user_utils.ts";
 import z from "zod/v4";
 
 export async function login(req: Request) {
@@ -26,6 +24,7 @@ export async function login(req: Request) {
 
   const userDbResult = await getUserByEmail(parsedEmail.data);
   if (userDbResult.isErr()) {
+    if (userDbResult.error !== GetUserErrors.UserNotFound) throw userDbResult.error.innerError;
     console.error("User [redacted] was not found");
     // CAUTION: Returning 401 here instead of 404 to avoid leaking information about the existence of the user
     return new Response("User or password is incorrect", { status: 401 });
@@ -42,19 +41,7 @@ export async function login(req: Request) {
   }
 
   const session = await createSession({ userId: user.id });
-  // store cookie like this:
-  // https://lucia-auth.com/sessions/basic#:~:text=0%3B%0A%7D-,Client%2Dside%20storage,-For%20most%20websites
-  const cookie = new Cookie({
-    key: "session_token",
-    value: session.token,
-    maxAge: 86400, // 1 day, in seconds
-    httpOnly: true,
-    secure: isProduction ? true : false,
-    sameSite: "lax",
-  });
-
-  const headers = new Headers();
-  headers.set("Set-Cookie", cookie.toString());
+  const headers = new Headers({ "Set-Cookie": sessionCookie(session.token) });
   // TODO: allow user to return to the url he was trying to access before the login prompt
   // If not set, redirect to /home
   headers.set("location", "/home");

@@ -5,8 +5,8 @@
  * return redirectTo("/login");
  * ```
  */
-function redirectTo(relativePath: string) {
-  const headers = new Headers();
+function redirectTo(relativePath: string, init?: HeadersInit) {
+  const headers = new Headers(init);
   headers.set("location", relativePath);
   return new Response(null, {
     status: 303,
@@ -14,8 +14,8 @@ function redirectTo(relativePath: string) {
   });
 }
 
-export function redirectToLogin() {
-  return redirectTo("/login");
+export function redirectToLogin(headers?: HeadersInit) {
+  return redirectTo("/login", headers);
 }
 
 export function redirectToHome() {

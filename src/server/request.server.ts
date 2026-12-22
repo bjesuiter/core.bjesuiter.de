@@ -29,10 +29,8 @@ export async function runForm<T extends object>(
   body?: FormData,
 ) {
   const incoming = getRequest();
-  const origin = incoming.headers.get("origin");
   const request = new Request(incoming.url, {
     method: body ? "POST" : "GET",
-    headers: origin ? { origin } : {},
     body,
   });
   const result = await load({ request, context, params });

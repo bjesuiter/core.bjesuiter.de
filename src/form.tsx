@@ -23,14 +23,10 @@ export type ViewData<F extends (...args: never[]) => unknown> = Extract<
 const refreshes = new WeakMap<QueryClient, Set<Promise<void>>>();
 
 // Service labels appear in DDNS lists and selectors. User changes also affect
-// the homepage and sessions, and deleting a user can remove owned resources.
+// the homepage and sessions.
 export async function invalidateAdmin(client: QueryClient, resource: string) {
   const affected =
-    resource === "connected-services"
-      ? ["connected-services", "ddns-profiles", "ddns"]
-      : resource === "ddns" || resource === "ddns-profiles"
-        ? ["ddns", "ddns-profiles"]
-        : [resource];
+    resource === "connected-services" ? ["connected-services", "ddns-profiles"] : [resource];
   const filters = {
     queryKey: ["admin"],
     predicate: ({ queryKey }: { queryKey: readonly unknown[] }) =>
@@ -160,6 +156,6 @@ export function useAdminForm<T>(
     reset: mutation.reset,
     onSubmit,
     pending: mutation.isPending,
-    alert: error && <p role="alert">{error}</p>,
+    alert: error ? <p role="alert">{error}</p> : null,
   };
 }

@@ -19,10 +19,11 @@ export const Route = createFileRoute("/utils/register-root")({
   component: Page,
 });
 function Page() {
+  const { message } = Route.useLoaderData();
   return (
     <Card className="max-w-md mx-auto my-4">
       <p className="flex items-center gap-2 text-teal-500">
-        <Icon className="text-2xl icon-[mdi-light--check]"></Icon> User registered
+        <Icon className="text-2xl icon-[mdi-light--check]"></Icon> {message}
       </p>
     </Card>
   );

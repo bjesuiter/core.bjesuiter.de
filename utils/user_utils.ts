@@ -1,6 +1,9 @@
 import { db } from "@/lib/db/index.ts";
+import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
+import { DDNSProfilesTable } from "@/lib/db/schemas/ddns_profiles.table.ts";
+import { SessionsTable } from "@/lib/db/schemas/sessions.table.ts";
 import { UserDB, UsersTable } from "@/lib/db/schemas/users.table.ts";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { err, ok, Result, ResultAsync } from "neverthrow";
 import z from "zod/v4";
 import { generateSecureRandomString, hashSecret } from "./auth_helpers.ts";
@@ -27,51 +30,33 @@ export function getUserByEmail(
 export enum DeleteUserErrors {
   UserNotFound = "UserNotFound",
   UserIsProtected = "UserIsProtected",
-  UserIsCurrentUser = "UserIsCurrentUser",
+  UserOwnsResources = "UserOwnsResources",
 }
 
-export async function deleteUser(
-  email: string,
-  currentUserEmail: string,
-): Promise<Result<void, DeleteUserErrors>> {
-  if (email === envStore.CORE_ROOT_USER_EMAIL) {
+export async function deleteUser(email: string): Promise<Result<void, DeleteUserErrors>> {
+  if (email.toLowerCase() === envStore.CORE_ROOT_USER_EMAIL) {
     return err(DeleteUserErrors.UserIsProtected);
   }
 
-  if (email === currentUserEmail) {
-    return err(DeleteUserErrors.UserIsCurrentUser);
-  }
+  const [user] = await db
+    .select({ id: UsersTable.id })
+    .from(UsersTable)
+    .where(eq(UsersTable.email, email))
+    .limit(1);
+  if (!user) return err(DeleteUserErrors.UserNotFound);
 
-  const user = await db.select().from(UsersTable).where(eq(UsersTable.email, email)).limit(1);
-  if (user.length === 0) {
-    return err(DeleteUserErrors.UserNotFound);
-  }
-  await db.delete(UsersTable).where(eq(UsersTable.email, email));
+  const [services, profiles] = await Promise.all([
+    db.$count(ConnectedServicesTable, eq(ConnectedServicesTable.owned_by, user.id)),
+    db.$count(DDNSProfilesTable, eq(DDNSProfilesTable.ownedBy, user.id)),
+  ]);
+  if (services + profiles > 0) return err(DeleteUserErrors.UserOwnsResources);
+
+  await db.batch([
+    db.delete(SessionsTable).where(eq(SessionsTable.userId, user.id)),
+    db.delete(UsersTable).where(eq(UsersTable.id, user.id)),
+  ]);
   return ok(undefined);
 }
-
-// TODO: Debug why this new deleteUser variant does not work!
-// export function deleteUser(
-//   email: string,
-//   currentUserEmail: string,
-// ): ResultAsync<void, DeleteUserErrors | DbExecutionError> {
-//   if (email === envStore.CORE_ROOT_USER_EMAIL) {
-//     return errAsync(DeleteUserErrors.UserIsProtected);
-//   }
-
-//   if (email === currentUserEmail) {
-//     return errAsync(DeleteUserErrors.UserIsCurrentUser);
-//   }
-
-//   return dbSafeExecute(
-//     db.select().from(UsersTable).where(
-//       eq(UsersTable.email, email),
-//     ).limit(1).execute(),
-//   )
-//     .andThen((users) =>
-//       users.length === 0 ? err(DeleteUserErrors.UserNotFound) : ok(undefined)
-//     );
-// }
 
 export enum RegisterUserErrors {
   UserAlreadyExists = "UserAlreadyExists",
@@ -91,25 +76,19 @@ export async function registerUser(
     return err(RegisterUserErrors.EmailInvalid);
   }
 
-  // Step 2: check if user already exists
-  const userDbResult = await getUserByEmail(parsedEmail.data);
-  if (userDbResult.isOk()) {
-    return err(RegisterUserErrors.UserAlreadyExists);
-  }
-
-  // Step 3: validate password
+  // Step 2: validate password
   const parsedPassword = z.string().min(8).safeParse(password);
   if (parsedPassword.success === false) {
     return err(RegisterUserErrors.PasswordTooShort);
   }
 
-  // Step 4: validate label
+  // Step 3: validate label
   const parsedLabel = z.string().min(1).safeParse(label);
   if (parsedLabel.success === false) {
     return err(RegisterUserErrors.LabelInvalid);
   }
 
-  // Step 5: generate salt for the new user
+  // Step 4: generate salt for the new user
   const salt = generateSecureRandomString();
   const passwordPlusSalt = password + salt;
 
@@ -123,13 +102,16 @@ export async function registerUser(
     passwordSalt: salt,
   };
 
-  await db.insert(UsersTable).values({
-    id: newUser.id,
-    email: newUser.email,
-    label: newUser.label,
-    passwordHash: passwordHash,
-    passwordSalt: newUser.passwordSalt,
-  });
+  // The existing schema has no unique email index. Check availability in the write itself.
+  const inserted = await db.all(sql`
+    insert into ${UsersTable} (id, email, label, password_hash, password_salt)
+    select ${newUser.id}, ${newUser.email}, ${newUser.label},
+      ${sql.param(passwordHash, UsersTable.passwordHash)}, ${newUser.passwordSalt}
+    where not exists (
+      select 1 from ${UsersTable} where lower(${UsersTable.email}) = ${newUser.email}
+    )
+    returning id`);
+  if (!inserted.length) return err(RegisterUserErrors.UserAlreadyExists);
 
   return ok(newUser);
 }

@@ -1,6 +1,6 @@
 import { handleForm } from "@/src/server/request.server";
 import { Card } from "@/components/Card.tsx";
-import { FormFieldWithLabel } from "@/components/FormFieldWithLabel.tsx";
+import { ddnsEndpoint, DdnsProfileForm } from "@/components/ddns/DdnsProfileForm.tsx";
 import { NavButton } from "@/components/NavButton.tsx";
 import { MessageBlock } from "@/components/subassemblies/MessageBlock.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
@@ -57,21 +57,6 @@ function View({ initial }: { initial: ViewData<typeof read> }) {
         </MessageBlock>
       );
     }
-    case "invalid": {
-      const { validation } = data;
-      return (
-        <Card className="flex flex-col gap-4 mx-auto w-125">
-          <Toolbar
-            title="Edit DDNS Profile"
-            actionsSlotLeft={<NavButton href="/ddns-profiles">Back</NavButton>}
-          />
-          <div className="text-red-600">
-            <h3>Validation Error:</h3>
-            <pre>{validation}</pre>
-          </div>
-        </Card>
-      );
-    }
     case "updated": {
       const { input } = data;
       return (
@@ -92,7 +77,7 @@ function View({ initial }: { initial: ViewData<typeof read> }) {
       );
     }
     case "form": {
-      const { profile, connectedServices, origin } = data;
+      const { profile, origin } = data;
       return (
         <Card className="flex flex-col gap-4 mx-auto w-125">
           <Toolbar
@@ -116,96 +101,20 @@ function View({ initial }: { initial: ViewData<typeof read> }) {
             </div>
           </div>
 
-          <form onSubmit={onSubmit} method="POST" className="flex flex-col gap-6 max-w-2xl">
-            {alert}
-            <FormFieldWithLabel label="Profile Name" forId="profile_name">
-              <span className="text-sm text-gray-500 pl-1">
-                (e.g., "Home Network", "Office DDNS")
-              </span>
-              <input
-                type="text"
-                name="profile_name"
-                id="profile_name"
-                defaultValue={profile.profileName}
-                required
-              />
-            </FormFieldWithLabel>
-
-            <FormFieldWithLabel label="Connected Service" forId="connected_service_id">
-              <span className="text-sm text-gray-500 pl-1">
-                (select which Cloudflare account to use)
-              </span>
-              <select
-                defaultValue={profile.connectedServiceId}
-                name="connected_service_id"
-                id="connected_service_id"
-                required
-              >
-                {connectedServices.map((service) => (
-                  <option key={service.id} value={service.id}>
-                    {service.service_label} ({service.service_type})
-                  </option>
-                ))}
-              </select>
-            </FormFieldWithLabel>
-
-            <FormFieldWithLabel label="DNS Records (JSON)" forId="dns_records">
-              <span className="text-sm text-gray-500 pl-1">
-                Array of objects with "record_name" and "zone_id"
-              </span>
-              <textarea
-                name="dns_records"
-                id="dns_records"
-                rows={10}
-                required
-                spellCheck={false}
-                className="font-mono text-sm border border-gray-300 shadow-inner p-2 rounded"
-                defaultValue={JSON.stringify(profile.dnsRecords, null, 2)}
-              />
-            </FormFieldWithLabel>
-
-            <FormFieldWithLabel label="Allowed User Agent (Optional)" forId="allowed_user_agent">
-              <span className="text-sm text-gray-500 pl-1">
-                (leave empty to allow any user agent)
-              </span>
-              <input
-                type="text"
-                name="allowed_user_agent"
-                id="allowed_user_agent"
-                defaultValue={profile.allowedUserAgent ?? ""}
-                placeholder="Synology DDNS Updater/72806 support@synology.com"
-              />
-            </FormFieldWithLabel>
-
-            <FormFieldWithLabel label="Enable IPv4 Updates" forId="ipv4_enabled" inline>
-              <input
-                type="checkbox"
-                name="ipv4_enabled"
-                id="ipv4_enabled"
-                defaultChecked={profile.ipv4Enabled}
-              />
-            </FormFieldWithLabel>
-
-            <FormFieldWithLabel label="Enable IPv6 Updates" forId="ipv6_enabled" inline>
-              <input
-                type="checkbox"
-                name="ipv6_enabled"
-                id="ipv6_enabled"
-                defaultChecked={profile.ipv6Enabled}
-              />
-            </FormFieldWithLabel>
-
-            <button disabled={pending} type="submit" className="primary-btn">
-              Save Changes
-            </button>
-          </form>
+          <DdnsProfileForm
+            values={data.values}
+            error={data.error}
+            connectedServices={data.connectedServices}
+            submitLabel="Save Changes"
+            pending={pending}
+            alert={alert}
+            onSubmit={onSubmit}
+          />
 
           <div className="p-4 bg-blue-50 border border-blue-300 rounded text-sm">
             <h4 className="font-bold mb-2">ℹ️ Current DDNS Endpoint:</h4>
             <code className="text-sm break-all">
-              POST {origin}/ddns/{profile.id}?{profile.ipv4Enabled ? "ipv4=<your_ipv4>" : ""}
-              {profile.ipv4Enabled && profile.ipv6Enabled ? "&" : ""}
-              {profile.ipv6Enabled ? "ipv6=<your_ipv6>" : ""}
+              POST {ddnsEndpoint(origin, profile.id, profile.ipv4Enabled, profile.ipv6Enabled)}
             </code>
             <p className="text-gray-600 mt-2">
               Use Basic Auth with username:{" "}

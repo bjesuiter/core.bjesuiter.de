@@ -1,4 +1,4 @@
-import { registerUser } from "@/utils/user_utils.ts";
+import { registerUser, RegisterUserErrors } from "@/utils/user_utils.ts";
 
 /**
  * Utility function to register a user to the database.
@@ -24,7 +24,9 @@ export async function load() {
     return new Response("CORE_ROOT_USER_PASSWORD is not set", { status: 500 });
   }
 
-  await registerUser(email, label, pass);
-
-  return {};
+  const result = await registerUser(email, label, pass);
+  if (result.isOk()) return { message: "User registered" };
+  if (result.error === RegisterUserErrors.UserAlreadyExists)
+    return { message: "User already exists" };
+  return new Response(result.error, { status: 500 });
 }

@@ -1,5 +1,6 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { DeleteButton } from "@/components/DeleteButton";
+import { Pagination } from "@/components/Pagination";
 import { NavButton } from "@/components/NavButton.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
 
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/_admin/ddns-profiles/")({
 });
 function Page() {
   const { data } = useSuspenseQuery(options(Route.useLoaderDeps().page));
-  const { profiles } = data;
+  const { profiles, page, itemsPerPage } = data;
   return (
     <div className="flex flex-col gap-4">
       <Toolbar
@@ -104,6 +105,7 @@ function Page() {
           ))}
         </tbody>
       </table>
+      <Pagination to="/ddns-profiles" page={page} hasNext={profiles.length >= itemsPerPage} />
 
       {profiles.length === 0 && (
         <p className="text-gray-500 italic">No DDNS profiles yet. Create one to get started!</p>

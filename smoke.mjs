@@ -1,311 +1,664 @@
-import { DatabaseSync } from "node:sqlite";
-import { Miniflare, Response } from "miniflare";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
-let session,
-  cookie,
-  updated = false,
-  aaaa = false,
-  dns = false;
-const text = (value) => ({ type: "text", value });
-const user = [
-  text("u"),
-  text("user@example.test"),
-  text("Example"),
-  {
-    type: "blob",
-    base64: createHash("sha256").update("passwordsalt").digest("base64"),
-  },
-  text("salt"),
-];
-const profiles = new DatabaseSync(":memory:");
-profiles.exec(`CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT NOT NULL,label TEXT NOT NULL);
-INSERT INTO users VALUES ('u','user@example.test','Example'),('r','root@example.test','Root'),('other','taken@example.test','Taken');`);
-const root = ".cloudflare/output/v1/workers/default/bundle";
-const config = JSON.parse(readFileSync(root + "/../worker.config.json", "utf8"));
+import { readFileSync, readdirSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { generateSQLiteDrizzleJson, generateSQLiteMigration } from "drizzle-kit/api";
+import { Miniflare, Response } from "miniflare";
+import * as services from "./lib/db/schemas/connected_services.table.ts";
+import * as profiles from "./lib/db/schemas/ddns_profiles.table.ts";
+import * as sessions from "./lib/db/schemas/sessions.table.ts";
+import * as users from "./lib/db/schemas/users.table.ts";
+
+// --- Database: real SQLite with the project schema behind libSQL's HTTP protocol ---
+const db = new DatabaseSync(":memory:");
+const schema = { ...users, ...sessions, ...services, ...profiles };
+for (const statement of await generateSQLiteMigration(
+  await generateSQLiteDrizzleJson({}, undefined, "snake_case"),
+  await generateSQLiteDrizzleJson(schema, undefined, "snake_case"),
+))
+  db.exec(statement);
+assert.equal(db.prepare("PRAGMA foreign_keys").get().foreign_keys, 1);
+
+let failSql = null;
+const decode = ({ type, value, base64 }) =>
+  type === "null"
+    ? null
+    : type === "integer"
+      ? BigInt(value)
+      : type === "blob"
+        ? Buffer.from(base64, "base64")
+        : value;
+const encode = (value) =>
+  value === null
+    ? { type: "null" }
+    : typeof value === "number"
+      ? { type: "integer", value: String(value) }
+      : value instanceof Uint8Array
+        ? { type: "blob", base64: Buffer.from(value).toString("base64") }
+        : { type: "text", value };
+function execute({ sql, sql_id, args = [] }, stored) {
+  sql ??= stored.get(sql_id);
+  if (failSql?.test(sql)) throw new Error("simulated database failure");
+  const statement = db.prepare(sql);
+  const cols = statement.columns().map(({ name }) => ({ name }));
+  statement.setReturnArrays(true);
+  const rows = statement.all(...args.map(decode)).map((row) => row.map(encode));
+  const affected_row_count = db.prepare("SELECT changes() n").get().n;
+  return { cols, rows, affected_row_count, last_insert_rowid: null };
+}
+function batch({ steps }, stored) {
+  const step_results = [];
+  const step_errors = [];
+  const met = (condition) => {
+    if (!condition) return true;
+    if (condition.type === "ok") return step_results[condition.step] != null;
+    if (condition.type === "error") return step_errors[condition.step] != null;
+    if (condition.type === "not") return !met(condition.cond);
+    if (condition.type === "and") return condition.conds.every(met);
+    if (condition.type === "or") return condition.conds.some(met);
+    throw new Error(`Unsupported batch condition ${condition.type}`);
+  };
+  for (const { condition, stmt } of steps) {
+    let result = null;
+    let error = null;
+    if (met(condition)) {
+      try {
+        result = execute(stmt, stored);
+      } catch (e) {
+        error = { message: e.message, code: "SQLITE_ERROR" };
+      }
+    }
+    step_results.push(result);
+    step_errors.push(error);
+  }
+  return { step_results, step_errors };
+}
+function pipeline({ requests }) {
+  const stored = new Map();
+  const results = requests.map((request) => {
+    try {
+      const { type } = request;
+      if (type === "close") return { type: "ok", response: { type } };
+      if (type === "store_sql") {
+        stored.set(request.sql_id, request.sql);
+        return { type: "ok", response: { type } };
+      }
+      const result =
+        type === "batch" ? batch(request.batch, stored) : execute(request.stmt, stored);
+      return { type: "ok", response: { type, result } };
+    } catch (e) {
+      return { type: "error", error: { message: e.message, code: "SQLITE_ERROR" } };
+    }
+  });
+  return { baton: null, base_url: null, results };
+}
+const all = (sql, ...args) => db.prepare(sql).all(...args);
+const one = (sql, ...args) => db.prepare(sql).get(...args);
+
+// --- Fixtures ---
+const uuid = (digit) =>
+  `${digit.repeat(8)}-${digit.repeat(4)}-4${digit.repeat(3)}-8${digit.repeat(3)}-${digit.repeat(12)}`;
+const [alice, bob, root] = [uuid("1"), uuid("2"), uuid("3")];
+const [aliceService, bobService, aliceProfile] = [uuid("a"), uuid("b"), uuid("c")];
+const now = new Date().toISOString();
+const passwordHash = createHash("sha256").update("passwordsalt").digest();
+for (const [id, name] of [
+  [alice, "alice"],
+  [bob, "bob"],
+  [root, "root"],
+])
+  db.prepare("INSERT INTO users VALUES (?,?,?,?,?)").run(
+    id,
+    `${name}@example.test`,
+    name,
+    passwordHash,
+    "salt",
+  );
+for (const [id, owner, label, key] of [
+  [aliceService, alice, "Alice DNS", "alice-key"],
+  [bobService, bob, "Bob DNS", "bob-key"],
+])
+  db.prepare(
+    "INSERT INTO connected_services (id,owned_by,created_at,updated_at,service_type,service_label,api_key) VALUES (?,?,?,?,'cloudflare',?,?)",
+  ).run(id, owner, now, now, label, key);
+const record = (record_name) => ({ record_name, zone_id: "zone" });
+const dnsRecords = JSON.stringify([record("host.example.test")]);
+db.prepare(
+  "INSERT INTO ddns_profiles (id,profile_name,dns_records,connected_service_id,ddns_username,ddns_password,last_used_at,created_at,updated_at,owned_by) VALUES (?,'Home',?,?,'user','pass',?,?,?,?)",
+).run(aliceProfile, dnsRecords, aliceService, now, now, now, alice);
+
+// --- Cloudflare API ---
+let zone = [];
+let cloudflareCalls = [];
+async function cloudflare(req, url) {
+  const token = req.headers.get("authorization");
+  const reply = (result) => Response.json({ success: true, errors: [], messages: [], result });
+  if (url.pathname.endsWith("/user/tokens/verify")) {
+    if (token === "Bearer invalid") return Response.json({ success: false }, { status: 401 });
+    return reply({ id: "t", status: token === "Bearer disabled" ? "disabled" : "active" });
+  }
+  const body = req.method === "GET" ? undefined : await req.json();
+  cloudflareCalls.push({ method: req.method, token, body });
+  if (req.method === "GET") {
+    assert.ok(url.searchParams.get("name.exact"));
+    // Ignore the name filter, so the Worker has to check the returned names itself.
+    return reply(zone.filter(({ type }) => type === url.searchParams.get("type")));
+  }
+  if (req.method === "PATCH") {
+    const existing = zone.find(({ id }) => url.pathname.endsWith(`/${id}`));
+    return reply(Object.assign(existing, body));
+  }
+  assert.equal(req.method, "POST");
+  zone.push({ id: `new-${zone.length}`, ...body });
+  return reply(zone.at(-1));
+}
+
+// --- Worker ---
+const output = ".cloudflare/output/v1/workers/default";
+const bundle = `${output}/bundle`;
+const config = JSON.parse(readFileSync(`${output}/worker.config.json`, "utf8"));
 assert.equal(config.name, "coresvc");
 assert.equal(config.observability.redactQueryString, true);
-assert.equal(config.observability.logs.enabled, true);
-assert.equal(config.observability.logs.invocationLogs, false);
+assert.deepEqual(config.observability.logs, { enabled: true, invocationLogs: false });
 assert.equal(config.workersDev, false);
 assert.equal(config.previewUrls, false);
 assert.equal(config.env.STAGE.value, "workers");
-for (const name of [
-  "CORE_DATABASE_URL",
-  "TURSO_AUTH_TOKEN",
-  "CORE_ROOT_USER_EMAIL",
-  "CORE_ROOT_USER_LABEL",
-  "CORE_ROOT_USER_PASSWORD",
-]) {
+for (const name of ["CORE_DATABASE_URL", "TURSO_AUTH_TOKEN", "CORE_ROOT_USER_EMAIL"])
   assert.deepEqual(config.env[name], { type: "secret" });
-}
+assert.ok(!config.env.CORE_ROOT_USER_PASSWORD);
+
 const mf = new Miniflare({
   workers: [
     {
       name: "coresvc",
-      modulesRoot: root,
+      modulesRoot: bundle,
       modules: [
         "index.js",
-        ...readdirSync(root + "/assets")
-          .filter((x) => x.endsWith(".js"))
-          .map((x) => "assets/" + x),
-      ].map((x) => ({ type: "ESModule", path: root + "/" + x })),
+        ...readdirSync(`${bundle}/assets`)
+          .filter((file) => file.endsWith(".js"))
+          .map((file) => `assets/${file}`),
+      ].map((file) => ({ type: "ESModule", path: `${bundle}/${file}` })),
       compatibilityDate: config.compatibilityDate,
       compatibilityFlags: config.compatibilityFlags,
+      versionMetadata: "CF_VERSION_METADATA",
       bindings: {
         STAGE: config.env.STAGE.value,
-        CORE_ROOT_USER_LABEL: "fixture",
-        CORE_ROOT_USER_EMAIL: "root@example.test",
-        CORE_ROOT_USER_PASSWORD: "fixture",
+        // Mixed case on purpose: root protection must not depend on spelling.
+        CORE_ROOT_USER_EMAIL: "Root@Example.test",
         CORE_DATABASE_URL: "libsql://db.example.test",
         TURSO_AUTH_TOKEN: "fixture",
       },
       outboundService: async (req) => {
         const url = new URL(req.url);
-        if (url.hostname === "api.cloudflare.com") {
-          assert.equal(req.headers.get("authorization"), "Bearer mock");
-          if (req.method === "GET")
-            return Response.json({
-              success: true,
-              result:
-                url.searchParams.get("type") === "AAAA"
-                  ? [{ id: "existing", content: "2001:db8::2" }]
-                  : [],
-            });
-          if (req.method === "PUT") {
-            assert.ok(url.pathname.endsWith("/existing"));
-            const record = await req.json();
-            assert.equal(record.type, "AAAA");
-            assert.equal(record.content, "2001:db8::1");
-            aaaa = true;
-            return Response.json({ success: true, result: { id: "existing" } });
-          }
-          assert.equal(req.method, "POST");
-          assert.equal((await req.json()).content, "192.0.2.1");
-          dns = true;
-          return Response.json({ success: true, result: { id: "record" } });
-        }
+        if (url.hostname === "api.cloudflare.com") return cloudflare(req, url);
         assert.equal(url.hostname, "db.example.test");
-        const { sql, args } = (await req.json()).requests[0].stmt;
-        let rows = [];
-        if (sql.includes('from "users"') && sql.includes("password_hash")) rows = [user];
-        else if (sql.includes('from "users"') || sql.startsWith('update "users"')) {
-          const stmt = profiles.prepare(sql);
-          stmt.setReturnArrays(true);
-          rows = stmt.all(...args.map((a) => a.value)).map((row) => row.map(text));
-        } else if (sql.includes('from "connected_services"')) {
-          const service = [
-            "service",
-            "u",
-            "2026-01-02T03:04:05.000Z",
-            "2026-01-02T03:04:05.000Z",
-            "cloudflare",
-            "Example DNS",
-            "private-key-fixture",
-          ].map(text);
-          rows = [
-            sql.includes("api_key") ? service : [service[0], service[4], service[5], service[2]],
-          ];
-        } else if (sql.includes('from "sessions" left join') && session)
-          rows = [[user[0], user[1], session[3], session[0]]];
-        else if (sql.startsWith('insert into "sessions"')) session = args;
-        else if (sql.startsWith('delete from "sessions"')) session = undefined;
-        else if (session && sql.includes('from "sessions"')) rows = [[...session, ...user]];
-        else if (
-          sql.includes('from "ddns_profiles"') &&
-          ["fixture", "dual"].includes(args[0].value)
-        )
-          rows = [
-            [
-              ...[
-                "fixture",
-                "Example",
-                JSON.stringify([{ record_name: "host.example.test", zone_id: "zone" }]),
-                "user",
-                "pass",
-                "client",
-                "service",
-                "mock",
-              ].map(text),
-              { type: "integer", value: "1" },
-              { type: "integer", value: args[0].value === "dual" ? "1" : "0" },
-            ],
-          ];
-        else if (sql.startsWith('update "ddns_profiles"')) updated = true;
-
-        return Response.json({
-          baton: null,
-          base_url: null,
-          results: [
-            {
-              type: "ok",
-              response: {
-                type: "execute",
-                result: {
-                  cols: (rows[0] ?? []).map((_, i) => ({ name: String(i) })),
-                  rows,
-                  affected_row_count: 0,
-                },
-              },
-            },
-            { type: "ok", response: { type: "close" } },
-          ],
-        });
+        return Response.json(pipeline(await req.json()));
       },
     },
   ],
 });
-async function check(path, status, body, headers) {
-  const res = await mf.dispatchFetch("https://core.example.test" + path, {
+
+const origin = "https://core.example.test";
+async function request(path, { status = 200, form, method, headers, body } = {}) {
+  const res = await mf.dispatchFetch(origin + path, {
     redirect: "manual",
-    method: body ? "POST" : "GET",
-    headers,
-    body,
+    method: method ?? (form || body ? "POST" : "GET"),
+    headers: { ...(form || body ? { origin } : {}), ...headers },
+    body: form ? new URLSearchParams(form) : body,
   });
-  const html = await res.text();
-  if (headers?.cookie && res.status === 200)
+  const text = await res.text();
+  assert.equal(res.status, status, `${method ?? ""} ${path}: ${text.slice(0, 200)}`);
+  if (headers?.cookie && status === 200)
     assert.match(res.headers.get("cache-control") ?? "", /no-store/, path);
-  if (res.headers.has("set-cookie")) cookie = res.headers.get("set-cookie");
-  console.log(path.startsWith("/ddns/") ? "/ddns/[redacted]" : path, res.status);
-  assert.equal(res.status, status);
-  if (status === 303)
-    assert.equal(
-      res.headers.get("location"),
-      path === "/login" ? "/home" : headers?.cookie && path.endsWith("/edit") ? "/users" : "/login",
-    );
-  return html;
+  return { text, headers: res.headers };
 }
-try {
-  const loginPage = await check("/login", 200);
-  assert.match(loginPage, /Login to continue/);
-  assert.ok(loginPage.includes('href="/favicon.svg"'));
-  await check("/utils/register-root", 404);
-  await check("/utils/register-root", 404, "test");
-  await check("/home", 303);
-  await check("/login", 400, new URLSearchParams({ email: "bad" }));
-  await check("/ddns/missing", 404);
+const redirected = async (path, to, options) => {
+  const res = await request(path, { status: 303, ...options });
+  assert.equal(res.headers.get("location"), to, path);
+  return res;
+};
+async function login(name) {
+  const form = { email: `${name}@example.test`, password: "password" };
+  const cookie = (await redirected("/login", "/home", { form })).headers.get("set-cookie");
+  assert.match(cookie, /session_token=/);
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /Secure/);
+  return { cookie: cookie.split(";")[0] };
+}
 
-  await check("/users/add", 303);
-  await check("/", 303);
-  await check("/login", 401, new URLSearchParams({ email: "user@example.test", password: "bad" }));
-  await check(
-    "/login",
-    303,
-    new URLSearchParams({ email: "user@example.test", password: "password" }),
+// Server functions, called the way the client bundle calls them.
+const clientAssets = `${output}/assets/assets`;
+const serverFns = readdirSync(clientAssets)
+  .filter((file) => file.endsWith(".js"))
+  .flatMap((file) =>
+    [
+      ...readFileSync(`${clientAssets}/${file}`, "utf8").matchAll(
+        /method:[`"'](GET|POST)[`"']\}\)[\s\S]{0,200}?([a-f0-9]{64})/g,
+      ),
+    ].map(([, method, id]) => ({ file, method, id })),
   );
-  assert.match(cookie, /session_token=.*HttpOnly.*Secure|session_token=.*Secure.*HttpOnly/);
-  assert.match(
-    await check("/home", 200, null, { cookie: cookie.split(";")[0] }),
-    /Welcome, .*Example/,
-  );
-  const authenticated = { cookie: cookie.split(";")[0] };
-  for (const [path, expected] of [
-    ["/users/add", "generate_password"],
-    ["/users", "Platform Users"],
-    ["/users/user%40example.test/edit", "Display Name"],
-    ["/connected-services", "Example DNS"],
-    ["/connected-services/service/edit", "Leave empty"],
-    ["/sessions", "Your current session"],
-    ["/ddns-profiles", "DDNS Profiles"],
-    ["/ddns-profiles/add", "Example DNS"],
-    ["/permissions", "Permissions"],
-  ]) {
-    const html = await check(path, 200, null, authenticated);
-    assert.ok(html.includes(expected), path);
-    assert.ok(
-      !html.includes("private-key-fixture") &&
-        !html.includes(user[3].base64) &&
-        !html.includes("controls.js"),
-      path,
-    );
-    assert.ok(html.includes("Manage Users"), path);
+async function rpc({ id, method }, { form, headers, status } = {}) {
+  let body;
+  const contentType = {};
+  if (form) {
+    const data = new FormData();
+    for (const [name, value] of Object.entries(form)) data.set(name, value);
+    const encoded = new globalThis.Response(data);
+    contentType["content-type"] = encoded.headers.get("content-type");
+    body = Buffer.from(await encoded.arrayBuffer());
   }
-  for (const path of [
-    "/users/user%40example.test/delete",
-    "/sessions/example/delete",
-    "/connected-services/service/delete",
-    "/ddns-profiles/example/delete",
-  ]) {
-    await check(path, 405, null, authenticated);
-  }
-  const selfDelete = await check(
-    "/users/user%40example.test/delete",
-    200,
-    new URLSearchParams(),
-    authenticated,
-  );
-  assert.match(selfDelete, /current user/);
-  const invalid = await check(
-    "/ddns-profiles/add",
-    200,
-    new URLSearchParams({ profile_name: "" }),
-    authenticated,
-  );
-  assert.match(invalid, /Validation Error/);
-  await check("/users/add", 400, new URLSearchParams({ label: "missing option" }), authenticated);
-  await check("/ddns-profiles/add", 303, new URLSearchParams({ profile_name: "" }));
-
-  const edit = "/users/user%40example.test/edit";
-  const changes = (email, label = "Changed", id = "u") => new URLSearchParams({ email, label, id });
-  await check(edit, 303, changes("changed@example.test"));
-  await check(
-    "/users/taken%40example.test/edit",
-    403,
-    changes("changed@example.test", "Bad", "other"),
-    authenticated,
-  );
-  await check(edit, 409, changes("changed@example.test", "Bad", "other"), authenticated);
-  assert.match(await check(edit, 200, changes("invalid"), authenticated), /valid email/);
-  assert.match(
-    await check(edit, 200, changes("user@example.test", "   "), authenticated),
-    /display name/,
-  );
-  assert.match(
-    await check(edit, 200, changes("TAKEN@example.test"), authenticated),
-    /already in use/,
-  );
-  assert.match(await check(edit, 200, changes("root@example.test"), authenticated), /reserved/);
-  await check(edit, 303, changes("Changed@Example.test", "  New name  "), authenticated);
-  const saved = await check("/users/changed%40example.test/edit", 200, null, authenticated);
-  assert.match(saved, /New name/);
-  assert.match(saved, /changed@example.test/);
-  user[0] = text("r");
-  user[1] = text("root@example.test");
-  assert.match(
-    await check(
-      "/users/root%40example.test/edit",
-      200,
-      changes("other@example.test", "Root", "r"),
-      authenticated,
-    ),
-    /root email cannot/,
-  );
-  await check(
-    "/users/changed%40example.test/edit",
-    303,
-    changes("changed@example.test", "Edited by root"),
-    authenticated,
-  );
-  assert.match(await check("/users", 200, null, authenticated), /Edited by root/);
-  await check("/logout", 303, "logout", authenticated);
-  await check("/home", 303, null, authenticated);
-  const headers = {
-    authorization: "Basic " + btoa("user:pass"),
-    "user-agent": "client",
-  };
-  await check("/ddns/fixture", 401);
-  await check("/ddns/fixture", 403, null, {
-    authorization: headers.authorization,
+  return request(`/_serverFn/${id}`, {
+    status,
+    method,
+    body,
+    headers: { origin, "x-tsr-serverFn": "true", ...contentType, ...headers },
   });
-  await check("/ddns/fixture", 400, null, headers);
-  assert.equal(await check("/ddns/fixture?ip=192.0.2.1", 200, "test", headers), "OK");
-  assert.ok(dns && updated);
-  updated = false;
-  await check("/ddns/dual?ipv4=192.0.2.1", 400, null, headers);
-  assert.equal(await check("/ddns/dual?ipv4=192.0.2.1&ipv6=2001:db8::1", 200, null, headers), "OK");
-  assert.ok(aaaa && updated);
+}
+const saveFn = (route) =>
+  serverFns.find(({ file, method }) => method === "POST" && file.startsWith(`${route}-`));
+
+const tests = {
+  async "anonymous requests"() {
+    const page = (await request("/login")).text;
+    assert.match(page, /Login to continue/);
+    assert.ok(page.includes('href="/favicon.svg"'));
+    await request("/utils/register-root", { status: 404 });
+    await request("/utils/register-root", { status: 404, body: "test" });
+    await request("/login", { status: 400, form: { email: "bad" } });
+    await request("/login", {
+      status: 401,
+      form: { email: "alice@example.test", password: "bad" },
+    });
+    await redirected("/", "/login");
+    for (const path of ["/home", "/users/add", "/ddns-profiles/add"])
+      await redirected(path, "/login");
+    for (const path of [
+      "/users/add",
+      "/users/bob%40example.test/edit",
+      "/users/bob%40example.test/delete",
+      `/connected-services/${aliceService}/delete`,
+      `/ddns-profiles/${aliceProfile}/duplicate`,
+      "/logout",
+    ])
+      await redirected(path, "/login", { body: "test" });
+
+    assert.ok(serverFns.length >= 20);
+    for (const fn of serverFns) assert.match((await rpc(fn)).text, /\/login/, fn.file);
+  },
+
+  async "admin pages"({ asAlice }) {
+    for (const [path, expected] of [
+      ["/home", "Welcome, "],
+      ["/users", "Platform Users"],
+      ["/users/alice%40example.test/edit", "Display Name"],
+      ["/connected-services", "Alice DNS"],
+      ["/connected-services/add", "Service Label"],
+      [`/connected-services/${aliceService}/edit`, "Leave empty"],
+      [`/connected-services/${aliceService}/revalidate`, "is valid"],
+      ["/sessions", "Your current session"],
+      ["/ddns-profiles", "Home"],
+      ["/ddns-profiles/add", "Alice DNS"],
+      [`/ddns-profiles/${aliceProfile}/edit`, "Alice DNS"],
+      [`/ddns-profiles/${aliceProfile}/duplicate`, "Home Copy"],
+      ["/permissions", "Permissions"],
+    ]) {
+      const { text } = await request(path, { headers: asAlice });
+      assert.ok(text.includes(expected), path);
+      assert.ok(text.includes("Manage Users"), path);
+      assert.ok(!text.includes("alice-key") && !text.includes("Bob DNS"), path);
+      assert.ok(!text.includes(passwordHash.toString("base64")), path);
+    }
+    assert.ok(!(await request("/home", { headers: asAlice })).text.includes("unknown"));
+    for (const path of ["/users/x/delete", "/sessions/x/delete", "/ddns-profiles/x/delete"])
+      await request(path, { status: 405, headers: asAlice });
+  },
+
+  async "cross-site requests"({ asRoot }) {
+    const form = {
+      email: "csrf@example.test",
+      label: "x",
+      init_password_option: "generate_password",
+    };
+    for (const headers of [
+      { origin: "https://evil.example.test" },
+      { "sec-fetch-site": "same-site" },
+    ]) {
+      await request("/users/add", { status: 403, form, headers: { ...asRoot, ...headers } });
+      await rpc(saveFn("_admin.users.add"), {
+        status: 403,
+        form,
+        headers: { ...asRoot, ...headers },
+      });
+    }
+    assert.equal(all("SELECT id FROM users WHERE email = 'csrf@example.test'").length, 0);
+  },
+
+  async "user management"({ asAlice, asBob, asRoot }) {
+    const add = (email) => ({
+      label: "New",
+      email,
+      init_password_option: "custom_password",
+      password: "password",
+    });
+    await request("/users/add", { status: 403, headers: asAlice });
+    await request("/users/add", {
+      status: 403,
+      headers: asAlice,
+      form: add("new@example.test"),
+    });
+    await request("/users/bob%40example.test/delete", {
+      status: 403,
+      headers: asAlice,
+      body: "test",
+    });
+    const denied = await rpc(saveFn("_admin.users.add"), {
+      headers: asAlice,
+      form: add("new@example.test"),
+    });
+    assert.match(denied.text, /Forbidden/);
+
+    await request("/users/add", { headers: asRoot, form: add("New@example.test") });
+    await request("/users/add", { status: 400, headers: asRoot, form: add("NEW@example.test") });
+    await request("/users/add", { status: 400, headers: asRoot, form: add("root@example.test") });
+    assert.equal(all("SELECT id FROM users WHERE email = 'new@example.test'").length, 1);
+    await login("new");
+    const remove = async (email) =>
+      (
+        await request(`/users/${encodeURIComponent(email)}/delete`, {
+          headers: asRoot,
+          body: "test",
+        })
+      ).text;
+    assert.match(await remove("root@example.test"), /user is protected/);
+    assert.match(await remove("bob@example.test"), /still owns/);
+    assert.match(await remove("new@example.test"), /User deleted/);
+    assert.equal(all("SELECT id FROM users WHERE email = 'new@example.test'").length, 0);
+    assert.equal(
+      all("SELECT id FROM sessions WHERE user_id NOT IN (SELECT id FROM users)").length,
+      0,
+    );
+
+    const edit = "/users/bob%40example.test/edit";
+    const changes = (email, label = "Changed", id = bob) => ({ email, label, id });
+    await request(edit, { status: 403, headers: asAlice, form: changes("bob@example.test") });
+    await request(edit, {
+      status: 409,
+      headers: asBob,
+      form: changes("bob@example.test", "Bad", alice),
+    });
+    for (const [form, message] of [
+      [changes("invalid"), /valid email/],
+      [changes("bob@example.test", "   "), /display name/],
+      [changes("ALICE@example.test"), /already in use/],
+      [changes("root@example.test"), /reserved/],
+    ])
+      assert.match((await request(edit, { headers: asBob, form })).text, message);
+    await redirected(edit, "/users", {
+      headers: asBob,
+      form: changes("Robert@Example.test", "  New name  "),
+    });
+    assert.deepEqual(
+      { ...one("SELECT email, label FROM users WHERE id = ?", bob) },
+      {
+        email: "robert@example.test",
+        label: "New name",
+      },
+    );
+    await redirected("/users/robert%40example.test/edit", "/users", {
+      headers: asRoot,
+      form: changes("bob@example.test", "bob"),
+    });
+    assert.match(
+      (
+        await request("/users/root%40example.test/edit", {
+          headers: asRoot,
+          form: changes("other@example.test", "Root", root),
+        })
+      ).text,
+      /root email cannot/,
+    );
+  },
+
+  async "session management"({ asAlice, asRoot }) {
+    const bobSession = await login("bob");
+    const id = bobSession.cookie.split("=")[1].split(".")[0];
+    assert.ok(!(await request("/sessions", { headers: asAlice })).text.includes(id));
+    assert.ok((await request("/sessions", { headers: asRoot })).text.includes(id));
+    const remove = (headers) => request(`/sessions/${id}/delete`, { headers, body: "test" });
+    assert.match((await remove(asAlice)).text, /not found/);
+    await request("/home", { headers: bobSession });
+    assert.match((await remove(asRoot)).text, /successfully deleted/);
+    await redirected("/home", "/login", { headers: bobSession });
+
+    const tampered = { cookie: `${asAlice.cookie.slice(0, -3)}zzz` };
+    await redirected("/home", "/login", { headers: tampered });
+    const expired = await login("bob");
+    db.prepare("UPDATE sessions SET created_at = ? WHERE user_id = ?").run(
+      new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+      bob,
+    );
+    await login("alice");
+    assert.equal(all("SELECT id FROM sessions WHERE user_id = ?", bob).length, 0);
+    await redirected("/home", "/login", { headers: expired });
+
+    const leaving = await login("bob");
+    const { headers } = await redirected("/logout", "/login", { headers: leaving, body: "test" });
+    assert.match(headers.get("set-cookie"), /session_token=;.*Max-Age=0/);
+    await redirected("/home", "/login", { headers: leaving });
+  },
+
+  async "connected services"({ asAlice, asBob }) {
+    const add = (api_key) => ({ service_type: "cloudflare", service_label: "Added", api_key });
+    for (const key of ["invalid", "disabled", ""])
+      await request("/connected-services/add", { status: 400, headers: asAlice, form: add(key) });
+    const added = await rpc(saveFn("_admin.connected-services.add"), {
+      headers: asAlice,
+      form: add("valid-key"),
+    });
+    assert.match(added.text, /created/);
+    const { id, api_key } = one("SELECT * FROM connected_services WHERE service_label = 'Added'");
+    assert.equal(api_key, "valid-key");
+
+    for (const action of ["edit", "revalidate"])
+      assert.match(
+        (await request(`/connected-services/${id}/${action}`, { headers: asBob })).text,
+        /not found/,
+      );
+    await request(`/connected-services/${id}/edit`, {
+      headers: asAlice,
+      form: { service_label: "Renamed", api_key: "" },
+    });
+    assert.deepEqual(
+      { ...one("SELECT service_label, api_key FROM connected_services WHERE id = ?", id) },
+      { service_label: "Renamed", api_key: "valid-key" },
+    );
+    const remove = async (service, headers) =>
+      (await request(`/connected-services/${service}/delete`, { headers, body: "test" })).text;
+    assert.match(await remove(id, asBob), /not found/);
+    assert.match(await remove(aliceService, asAlice), /used by/);
+    assert.match(await remove(id, asAlice), /successfully deleted/);
+    assert.equal(all("SELECT id FROM connected_services").length, 2);
+  },
+
+  async "DDNS profiles"({ asAlice, asBob }) {
+    const valid = {
+      profile_name: "Added",
+      connected_service_id: aliceService,
+      dns_records: dnsRecords,
+      allowed_user_agent: "",
+      ipv4_enabled: "on",
+    };
+    const { ipv4_enabled: _, ...noVersion } = valid;
+    for (const [form, message] of [
+      [{ ...valid, connected_service_id: bobService }, /Connected service not found/],
+      [{ ...valid, dns_records: "[{bad" }, /valid JSON/],
+      [{ ...valid, dns_records: "[]" }, /at least one DNS record/],
+      [noVersion, /Enable IPv4 or IPv6/],
+    ])
+      for (const action of ["add", `${aliceProfile}/edit`, `${aliceProfile}/duplicate`]) {
+        const { text } = await request(`/ddns-profiles/${action}`, { headers: asAlice, form });
+        assert.match(text, message, action);
+        assert.ok(text.includes('value="Added"'), "keeps the submitted values");
+      }
+    assert.equal(all("SELECT id FROM ddns_profiles").length, 1);
+
+    await request("/ddns-profiles/add", { headers: asAlice, form: valid });
+    const { id } = one("SELECT id FROM ddns_profiles WHERE profile_name = 'Added'");
+
+    // Submit exactly what the rendered form offers.
+    const page = (await request(`/ddns-profiles/${id}/duplicate`, { headers: asAlice })).text;
+    assert.match(page, /<input[^>]*name="ipv4_enabled"[^>]*checked=""/);
+    const duplicate = { ...valid, profile_name: "Added Copy" };
+    await request(`/ddns-profiles/${id}/duplicate`, { headers: asAlice, form: duplicate });
+    const copy = one("SELECT * FROM ddns_profiles WHERE profile_name = 'Added Copy'");
+    assert.equal(copy.ipv4_enabled, 1);
+    const conflict = await request(`/ddns-profiles/${id}/duplicate`, {
+      headers: asAlice,
+      form: duplicate,
+    });
+    assert.match(conflict.text, /already exists/);
+
+    await request(`/ddns-profiles/${aliceProfile}/edit`, {
+      headers: asAlice,
+      form: { ...valid, profile_name: "Home" },
+    });
+    assert.equal(
+      one("SELECT last_used_at FROM ddns_profiles WHERE id = ?", aliceProfile).last_used_at,
+      now,
+    );
+
+    for (const action of ["edit", "duplicate"])
+      assert.match(
+        (await request(`/ddns-profiles/${id}/${action}`, { headers: asBob })).text,
+        /not found/,
+      );
+    const remove = async (profile, headers) =>
+      (await request(`/ddns-profiles/${profile}/delete`, { headers, body: "test" })).text;
+    assert.match(await remove(id, asBob), /not found/);
+    for (const profile of [id, copy.id])
+      assert.match(await remove(profile, asAlice), /successfully deleted/);
+  },
+
+  async "DDNS endpoint"() {
+    const authorization = `Basic ${btoa("user:pass")}`;
+    const set = (columns) => {
+      for (const [name, value] of Object.entries(columns))
+        db.prepare(`UPDATE ddns_profiles SET ${name} = ? WHERE id = ?`).run(value, aliceProfile);
+    };
+    const ddns = async (query, status = 200, options = {}) => {
+      cloudflareCalls = [];
+      const { headers = { authorization }, ...rest } = options;
+      const res = await request(`/ddns/${aliceProfile}${query}`, { status, headers, ...rest });
+      return { ...res, writes: cloudflareCalls.filter(({ method }) => method !== "GET") };
+    };
+
+    await request("/ddns/missing", { status: 404 });
+    const challenge = await ddns("?ip=192.0.2.1", 401, { headers: {} });
+    assert.match(challenge.headers.get("www-authenticate"), /^Basic/);
+    await ddns("?ip=192.0.2.1", 401, { headers: { authorization: `Basic ${btoa("user:no")}` } });
+    set({ allowed_user_agent: "client" });
+    await ddns("?ip=192.0.2.1", 403);
+    set({ allowed_user_agent: null });
+    for (const query of ["", "?ip=", "?ip=banana", "?ipv4=2001:db8::1"]) await ddns(query, 400);
+    for (const method of ["HEAD", "DELETE", "OPTIONS", "PUT"])
+      await ddns("?ip=192.0.2.1", 405, { method });
+    set({ ipv4_enabled: 0 });
+    await ddns("?ip=192.0.2.1", 409);
+    set({ ipv4_enabled: 1, dns_records: "[]" });
+    await ddns("?ip=192.0.2.1", 409);
+    assert.equal(zone.length, 0);
+
+    // Create, then no write when unchanged. Lowercase scheme and POST without Origin are valid.
+    set({ dns_records: dnsRecords, last_used_at: null });
+    assert.equal((await ddns("?ip=192.0.2.1", 200, { method: "POST" })).writes.length, 1);
+    assert.deepEqual(zone, [
+      { id: "new-0", name: "host.example.test", type: "A", content: "192.0.2.1", ttl: 120 },
+    ]);
+    assert.ok(
+      one("SELECT last_used_at FROM ddns_profiles WHERE id = ?", aliceProfile).last_used_at,
+    );
+    const lowercase = { headers: { authorization: authorization.replace("Basic", "basic") } };
+    assert.equal((await ddns("?ipv4=192.0.2.1", 200, lowercase)).writes.length, 0);
+
+    // Another host comes first. It must stay untouched, and so must unrelated settings.
+    const other = { id: "other", name: "www.example.test", type: "A", content: "198.51.100.1" };
+    const own = { id: "own", name: "host.example.test", type: "A", content: "198.51.100.2" };
+    zone = [{ ...other }, { ...own, proxied: true, ttl: 1, comment: "keep" }];
+    const { writes } = await ddns("?ip=192.0.2.1");
+    assert.deepEqual(
+      writes.map(({ method, body }) => [method, body]),
+      [["PATCH", { name: "host.example.test", type: "A", content: "192.0.2.1" }]],
+    );
+    assert.deepEqual(zone, [
+      other,
+      { ...own, content: "192.0.2.1", proxied: true, ttl: 1, comment: "keep" },
+    ]);
+
+    // Several records, both IP versions, any spelling of names and addresses.
+    set({
+      ipv6_enabled: 1,
+      dns_records: JSON.stringify([record("Host.Example.test."), record("second.example.test")]),
+    });
+    await ddns("?ip=192.0.2.1", 400);
+    await ddns("?ip=192.0.2.1&ipv6=192.0.2.1", 400);
+    zone.push({ id: "v6", name: "host.example.test", type: "AAAA", content: "2001:db8::1" });
+    const both = await ddns("?ip=192.0.2.1&ipv6=2001:0DB8:0::1");
+    assert.deepEqual(
+      both.writes.map(({ method, body }) => `${method} ${body.type} ${body.content}`).sort(),
+      ["POST A 192.0.2.1", "POST AAAA 2001:db8::1"],
+    );
+    set({ ipv6_enabled: 0, dns_records: dnsRecords });
+
+    // A failed timestamp does not undo a finished DNS update.
+    failSql = /update "ddns_profiles"/;
+    await ddns("?ip=192.0.2.3");
+    failSql = null;
+
+    // A profile stored with somebody else's service must not use that token.
+    set({ connected_service_id: bobService });
+    await ddns("?ip=192.0.2.4", 500);
+    assert.equal(cloudflareCalls.length, 0);
+    set({ connected_service_id: aliceService });
+  },
+
+  async "database failures"({ asAlice }) {
+    const leaked = /Failed query|insert into|simulated|valid-key/i;
+    failSql = /from "sessions" inner join/;
+    await request("/home", { status: 500, headers: asAlice });
+    failSql = /from "users" where/;
+    await request("/login", {
+      status: 500,
+      form: { email: "alice@example.test", password: "password" },
+    });
+    for (const [table, path] of [
+      ["ddns_profiles", "/ddns-profiles"],
+      ["sessions", "/sessions"],
+    ]) {
+      failSql = new RegExp(`from "${table}" left join`);
+      assert.doesNotMatch((await request(path, { status: 500, headers: asAlice })).text, leaked);
+    }
+    failSql = /insert into "connected_services"/;
+    const form = { service_type: "cloudflare", service_label: "x", api_key: "valid-key" };
+    const page = await request("/connected-services/add", { status: 500, headers: asAlice, form });
+    assert.doesNotMatch(page.text, leaked);
+    const call = await rpc(saveFn("_admin.connected-services.add"), { headers: asAlice, form });
+    assert.match(call.text, /Internal Server Error/);
+    assert.doesNotMatch(call.text, leaked);
+    failSql = null;
+  },
+};
+
+try {
+  for (const [name, test] of Object.entries(tests)) {
+    // Each test signs in again, because some of them end sessions.
+    const [asAlice, asBob, asRoot] =
+      name === "anonymous requests"
+        ? []
+        : [await login("alice"), await login("bob"), await login("root")];
+    await test({ asAlice, asBob, asRoot });
+    console.log(`✓ ${name}`);
+  }
 } finally {
   await mf.dispose();
-  profiles.close();
+  db.close();
 }

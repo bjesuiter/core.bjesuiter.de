@@ -1,5 +1,6 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { DeleteButton } from "@/components/DeleteButton";
+import { Pagination } from "@/components/Pagination";
 import { NavButton } from "@/components/NavButton.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
 import { createFileRoute } from "@tanstack/react-router";
@@ -15,6 +16,8 @@ const remove = createServerFn({ method: "POST" })
   .validator(z.string().min(1))
   .handler(async ({ context, data }) => {
     const result = await deleteItem({ context, params: { id: data }, request: getRequest() });
+    if (result.view === "in-use")
+      return `Used by ${result.profileCount} DDNS profile(s). Change or delete them first.`;
     return result.view === "deleted" ? "Deleted" : "Not found";
   });
 const getData = createServerFn({ method: "GET" })
@@ -38,7 +41,7 @@ export const Route = createFileRoute("/_admin/connected-services/")({
 });
 function Page() {
   const { data } = useSuspenseQuery(options(Route.useLoaderDeps().page));
-  const { services } = data;
+  const { services, page, itemsPerPage } = data;
   return (
     <>
       <Toolbar
@@ -74,6 +77,7 @@ function Page() {
           ))}
         </tbody>
       </table>
+      <Pagination to="/connected-services" page={page} hasNext={services.length >= itemsPerPage} />
     </>
   );
 }

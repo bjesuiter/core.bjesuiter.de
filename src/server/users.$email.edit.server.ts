@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { dbSafeExecute } from "@/lib/db/neverthrow/helpers";
 import { UsersTable } from "@/lib/db/schemas/users.table";
 import { envStore } from "@/utils/env_store";
-import { canEditUser } from "@/src/server/users.server";
+import { canEditUser, isRootEmail } from "@/src/server/users.server";
 import type { AdminRequest } from "@/src/server/request.server";
 
 const profile = z.object({
@@ -25,8 +25,8 @@ export async function load({ request, params, context }: AdminRequest) {
   if (!user) return { view: "missing" as const };
   if (!canEditUser(context.user, user.id)) return new Response("Forbidden", { status: 403 });
 
-  const rootEmail = envStore.CORE_ROOT_USER_EMAIL.toLowerCase();
-  const isRoot = user.email.toLowerCase() === rootEmail;
+  const rootEmail = envStore.CORE_ROOT_USER_EMAIL;
+  const isRoot = isRootEmail(user.email);
   const form = (error = "", values = user) => ({
     view: "form" as const,
     user: values,
@@ -34,9 +34,6 @@ export async function load({ request, params, context }: AdminRequest) {
     error,
   });
   if (request.method !== "POST") return form();
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin)
-    return new Response("Forbidden", { status: 403 });
   const body = await request.formData();
   if (body.get("id") !== user.id)
     return new Response("User changed. Reload the page.", { status: 409 });

@@ -9,6 +9,13 @@ return complete database rows containing credentials to a loader.
 Login, logout and DDNS retain their HTTP request and response contracts.
 Administrative deletes require POST. Reading a delete URL returns 405 after authentication.
 
+Only the root account (CORE_ROOT_USER_EMAIL) can add and delete users and see or
+end other users' sessions. Users can edit their own profile. A connected service
+or user can only be deleted once no DDNS profile or service depends on it.
+`src/start.ts` rejects cross-site writes and keeps error details, which can
+contain SQL parameters, out of responses and logs. `/ddns/` is exempt from the
+cross-site check because its clients use Basic auth.
+
 ## Development
 
 Use Bun, Node (tested with 26) on PATH. Install with
@@ -27,7 +34,8 @@ and the Cloudflare Vite plugin v2. Worker settings live in `cloudflare.config.ts
    Preview uses STAGE=workers and secure cookies. Local execution still uses the selected remote Turso DB and can contact
    Cloudflare with stored service tokens. Never use live credentials for tests.
 3. `bun run test` rebuilds and runs the Worker in Miniflare with synthetic
-   secrets and intercepted outbound HTTP. `bun run type-check` checks TS.
+   secrets, an in-memory SQLite database with the project schema and
+   intercepted outbound HTTP. `bun run type-check` generates binding types and checks TS.
    `bunx cf deploy --prebuilt --dry-run` verifies the generated Worker and assets.
    Run `bun run cf-typegen` to refresh generated binding types.
    Run `bun run check` for the full check.
@@ -43,9 +51,9 @@ account via CLOUDFLARE_ACCOUNT_ID. Run `bun run check`, then `bun run deploy`
 to publish coresvc at https://core.bjesuiter.de. No schema push is needed.
 The Worker uses the existing Turso database. Keep CORE_DATABASE_URL,
 TURSO_AUTH_TOKEN and CORE_ROOT_USER_EMAIL configured as Worker secrets.
-The email protects the root account against deletion. CORE_ROOT_USER_LABEL
-and CORE_ROOT_USER_PASSWORD are only used by the local bootstrap route.
-The current Worker configuration still declares both secrets.
+The email identifies the root account. CORE_ROOT_USER_LABEL and
+CORE_ROOT_USER_PASSWORD are only used by the local bootstrap route and are not
+part of the production configuration.
 
 Keep the previous Deno endpoint available until all DDNS clients are verified.
 For rollback, point migrated clients back to https://coresvc.bjesuiter.deno.net
@@ -55,16 +63,18 @@ migration is needed. Changing hosts requires signing in again.
 ## DDNS contract and verification limits
 
 GET or POST /ddns/{ddnsProfileId} with Basic auth. Supply ip or ipv4 for A
-and ipv6 for AAAA as enabled. Missing profile returns 404, bad credentials 401,
-wrong configured agent 403, missing required IP 400, provider errors 500,
-success 200 OK. No IP inference from the proxy address. The Worker reads
-CF-Connecting-IP only for tracing.
+and ipv6 for AAAA as enabled. Other methods return 405, a missing profile 404,
+bad credentials 401, a wrong configured agent 403, a missing or invalid required
+IP 400, a profile without DNS records or enabled IP versions 409, provider
+errors 500, success 200 OK. No IP inference from the proxy address. Updates only
+change the address of a record and keep its proxy, TTL, comment and tag settings.
+New records get a TTL of 120 seconds.
 
-The local suite exercises login validation, wrong and correct passwords,
-cookie-based session lookup, protected routes, logout, DDNS rejection paths
-and A creation plus AAAA replacement with timestamp writes against fixtures.
+The local suite exercises login, sessions, permissions, cross-site protection,
+user, service and profile changes through documents and server functions, the
+DDNS contract and database failures against fixtures.
 It does not prove live DB permissions, DNS propagation or live provider
-update behavior, browser interactions or every administrative mutation.
+update behavior or browser interactions.
 No production credentials, KV contents or authenticated live pages were checked.
 
 References: [Cloudflare Start guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/tanstack-start/),

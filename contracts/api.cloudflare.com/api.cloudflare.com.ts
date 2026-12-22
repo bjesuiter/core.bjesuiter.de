@@ -1,12 +1,8 @@
 import { c } from "@/contracts/_contractRouter.ts";
 import * as v from "valibot";
 
-import { verifyAccountToken } from "./account/account_id/verify.ts";
 import { verifyUserToken } from "./user/tokens/verify.ts";
-import { createDNSRecord, listDNSRecords, updateDNSRecord } from "./zones/zone_id/dns_records.ts";
-
-// for dummy client type export
-import { initClient } from "@ts-rest/core";
+import { createDNSRecord, editDNSRecord, listDNSRecords } from "./zones/zone_id/dns_records.ts";
 
 export const apiCloudflareCom = c.router(
   {
@@ -15,17 +11,12 @@ export const apiCloudflareCom = c.router(
         ...verifyUserToken,
       },
     },
-    account: {
-      account_id: {
-        ...verifyAccountToken,
-      },
-    },
     zones: {
       zone_id: {
         dns_records: {
           ...createDNSRecord,
           ...listDNSRecords,
-          ...updateDNSRecord,
+          ...editDNSRecord,
         },
       },
     },
@@ -36,13 +27,3 @@ export const apiCloudflareCom = c.router(
     },
   },
 );
-
-// export dummy client type
-const dummyCfClient = initClient(apiCloudflareCom, {
-  baseUrl: "",
-  baseHeaders: {
-    authorization: "",
-  },
-});
-
-export type cfClient = typeof dummyCfClient;

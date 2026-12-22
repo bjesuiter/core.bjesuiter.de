@@ -1,11 +1,13 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { DeleteButton } from "@/components/DeleteButton";
+import { Pagination } from "@/components/Pagination";
 import { NavButton } from "@/components/NavButton.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
 import { createFileRoute } from "@tanstack/react-router";
 import { load } from "@/src/server/users.server";
 import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/src/auth";
+import { pageNumber } from "@/src/pagination";
 
 import { load as deleteItem } from "@/src/server/users.$email.delete.server";
 import { getRequest } from "@tanstack/react-start/server";
@@ -15,26 +17,32 @@ const remove = createServerFn({ method: "POST" })
   .validator(z.string().min(1))
   .handler(async ({ context, data }) => {
     const result = await deleteItem({ context, params: { email: data }, request: getRequest() });
-    return result.message;
+    return result instanceof Response ? result.text() : result.message;
   });
 const getData = createServerFn({ method: "GET" })
   .middleware([requireUser])
-  .handler(({ context }) => load(context.user));
-const options = () => queryOptions({ queryKey: ["admin", "users"], queryFn: () => getData() });
+  .validator(pageNumber)
+  .handler(({ context, data }) => load(context.user, data));
+const options = (page: number) =>
+  queryOptions({ queryKey: ["admin", "users", page], queryFn: () => getData({ data: page }) });
 export const Route = createFileRoute("/_admin/users/")({
-  loader: async ({ context }) => {
-    await context.queryClient.fetchQuery(options());
+  validateSearch: (search) => ({
+    page: search.page === undefined ? undefined : pageNumber(search.page),
+  }),
+  loaderDeps: ({ search }) => ({ page: search.page ?? 0 }),
+  loader: async ({ context, deps }) => {
+    await context.queryClient.fetchQuery(options(deps.page));
   },
   component: Page,
 });
 function Page() {
-  const { data } = useSuspenseQuery(options());
-  const { users } = data;
+  const { data } = useSuspenseQuery(options(Route.useLoaderDeps().page));
+  const { users, page, itemsPerPage, canAdd } = data;
   return (
     <div className="flex flex-col gap-4">
       <Toolbar
         title="Platform Users"
-        actionsSlotRight={<NavButton href="/users/add">Add User</NavButton>}
+        actionsSlotRight={canAdd ? <NavButton href="/users/add">Add User</NavButton> : null}
       />
 
       <table className="min-w-full border-collapse border border-gray-300 ">
@@ -56,12 +64,15 @@ function Page() {
                 {user.canEdit && (
                   <NavButton href={`/users/${encodeURIComponent(user.email)}/edit`}>Edit</NavButton>
                 )}
-                <DeleteButton resource="users" id={user.email} remove={remove} />
+                {user.canDelete && (
+                  <DeleteButton resource="users" id={user.email} remove={remove} />
+                )}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      <Pagination to="/users" page={page} hasNext={users.length >= itemsPerPage} />
     </div>
   );
 }

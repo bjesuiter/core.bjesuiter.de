@@ -3,7 +3,8 @@ import { DeleteButton } from "@/components/DeleteButton";
 
 import { Toolbar } from "@/components/Toolbar.tsx";
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Pagination } from "@/components/Pagination";
+import { createFileRoute } from "@tanstack/react-router";
 import { load } from "@/src/server/sessions.server";
 import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/src/auth";
@@ -29,7 +30,7 @@ const remove = createServerFn({ method: "POST" })
 const getData = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .validator(pageNumber)
-  .handler(({ context, data }) => load(context.session.id, data));
+  .handler(({ context, data }) => load(context.user, context.session.id, data));
 const options = (page: number) =>
   queryOptions({ queryKey: ["admin", "sessions", page], queryFn: () => getData({ data: page }) });
 export const Route = createFileRoute("/_admin/sessions/")({
@@ -47,25 +48,12 @@ function Page() {
   const { page, sessions, itemsPerPage, currentSession } = data;
   return (
     <div className="flex flex-col gap-6">
-      <Toolbar title="Sessions">
-        <Link
-          className="primary-btn"
-          to="/sessions"
-          search={{ page: page - 1 }}
-          disabled={page - 1 < 0}
-        >
-          Previous Page
-        </Link>
-        <span>Page: {page + 1}</span>
-        <Link
-          className="primary-btn"
-          to="/sessions"
-          search={{ page: page + 1 }}
-          disabled={sessions.length < itemsPerPage}
-        >
-          Next Page
-        </Link>
-      </Toolbar>
+      <Toolbar
+        title="Sessions"
+        actionsSlotRight={
+          <Pagination to="/sessions" page={page} hasNext={sessions.length >= itemsPerPage} />
+        }
+      />
 
       {/* Sessions Table */}
       <table className="text-left">
