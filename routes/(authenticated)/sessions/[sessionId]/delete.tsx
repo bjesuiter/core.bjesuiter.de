@@ -14,33 +14,24 @@ export default define.page(async (ctx) => {
   // Prevent deleting the current session
   if (ctx.params.sessionId === currentSession.id) {
     return (
-      <MessageBlock
-        title="Delete Session"
-        backUrl="/sessions"
-      >
+      <MessageBlock title="Delete Session" backUrl="/sessions">
         <p className="text-red-600 font-semibold">
-          Cannot delete your current session. Please use a different session to
-          delete this one, or log out instead.
+          Cannot delete your current session. Please use a different session to delete this one, or
+          log out instead.
         </p>
       </MessageBlock>
     );
   }
 
-  const sessionResponse = await db.select().from(
-    SessionsTable,
-  ).where(
-    eq(SessionsTable.id, ctx.params.sessionId),
-  );
+  const sessionResponse = await db
+    .select()
+    .from(SessionsTable)
+    .where(eq(SessionsTable.id, ctx.params.sessionId));
 
   if (sessionResponse.length === 0) {
     return (
-      <MessageBlock
-        title="Delete Session"
-        backUrl="/sessions"
-      >
-        <p>
-          Session with id {ctx.params.sessionId} not found
-        </p>
+      <MessageBlock title="Delete Session" backUrl="/sessions">
+        <p>Session with id {ctx.params.sessionId} not found</p>
       </MessageBlock>
     );
   }
@@ -48,19 +39,13 @@ export default define.page(async (ctx) => {
   const session = sessionResponse[0];
 
   // Perform the deletion
-  await db.delete(SessionsTable).where(
-    eq(SessionsTable.id, ctx.params.sessionId),
-  );
+  await db.delete(SessionsTable).where(eq(SessionsTable.id, ctx.params.sessionId));
 
   return (
-    <MessageBlock
-      title="Delete Session"
-      backUrl="/sessions"
-    >
+    <MessageBlock title="Delete Session" backUrl="/sessions">
       <p>
-        Session <span className="font-bold">{ctx.params.sessionId}</span> (User ID:
-        {" "}
-        {session.userId}) has been successfully deleted.
+        Session <span className="font-bold">{ctx.params.sessionId}</span> (User ID: {session.userId}
+        ) has been successfully deleted.
       </p>
     </MessageBlock>
   );

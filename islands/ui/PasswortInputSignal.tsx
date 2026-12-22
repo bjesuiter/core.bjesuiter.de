@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Icon } from "@/lib/fresh-iconify/Icon.tsx";
+import { Icon } from "@/components/Icon.tsx";
 
 export function PasswortInput(props: {
   placeholder?: string;
@@ -25,9 +25,7 @@ export function PasswortInput(props: {
         type={showPassword ? "text" : "password"}
         autoComplete={props.autocomplete ?? "current-password"}
         name={props.inputName ?? "password"}
-        placeholder={
-          showPassword ? (props.placeholder ?? "myPassword") : "********"
-        }
+        placeholder={showPassword ? (props.placeholder ?? "myPassword") : "********"}
         className="w-full pr-10"
         required
       />

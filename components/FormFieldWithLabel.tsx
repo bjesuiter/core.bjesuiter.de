@@ -11,9 +11,7 @@ export function FormFieldWithLabel({
   children: JSX.Element | JSX.Element[];
   inline?: boolean;
 }) {
-  const baseClass = inline
-    ? `flex flex-row items-center gap-2`
-    : `flex flex-col gap-[0.3rem]`;
+  const baseClass = inline ? `flex flex-row items-center gap-2` : `flex flex-col gap-[0.3rem]`;
 
   return (
     <label htmlFor={forId} className={baseClass}>

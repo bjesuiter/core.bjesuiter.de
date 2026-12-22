@@ -8,7 +8,9 @@ import { customIsoDate } from "../types/customIsoDate.ts";
 export const ConnectedServicesTable = sqliteTable("connected_services", {
   // standard fields
   id: text("id").primaryKey(),
-  owned_by: text("owned_by").references(() => UsersTable.id).notNull(),
+  owned_by: text("owned_by")
+    .references(() => UsersTable.id)
+    .notNull(),
   created_at: customIsoDate().notNull(),
   updated_at: customIsoDate().notNull(),
   //   custom table fields

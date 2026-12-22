@@ -16,28 +16,12 @@ export enum GetUserErrors {
   UserNotFound = "UserNotFound",
 }
 
-export function getUserById(
-  id: string,
-): ResultAsync<UserDB, GetUserErrors | DbExecutionError> {
-  return dbSafeExecute(
-    db.select().from(UsersTable).where(eq(UsersTable.id, id))
-      .limit(1).execute(),
-  )
-    .andThen((users) =>
-      users.length === 0 ? err(GetUserErrors.UserNotFound) : ok(users[0])
-    );
-}
-
 export function getUserByEmail(
   email: string,
 ): ResultAsync<UserDB, GetUserErrors | DbExecutionError> {
   return dbSafeExecute(
-    db.select().from(UsersTable).where(eq(UsersTable.email, email))
-      .limit(1).execute(),
-  )
-    .andThen((users) =>
-      users.length === 0 ? err(GetUserErrors.UserNotFound) : ok(users[0])
-    );
+    db.select().from(UsersTable).where(eq(UsersTable.email, email)).limit(1).execute(),
+  ).andThen((users) => (users.length === 0 ? err(GetUserErrors.UserNotFound) : ok(users[0])));
 }
 
 export enum DeleteUserErrors {
@@ -58,9 +42,7 @@ export async function deleteUser(
     return err(DeleteUserErrors.UserIsCurrentUser);
   }
 
-  const user = await db.select().from(UsersTable).where(
-    eq(UsersTable.email, email),
-  ).limit(1);
+  const user = await db.select().from(UsersTable).where(eq(UsersTable.email, email)).limit(1);
   if (user.length === 0) {
     return err(DeleteUserErrors.UserNotFound);
   }
@@ -131,8 +113,6 @@ export async function registerUser(
   const salt = generateSecureRandomString();
   const passwordPlusSalt = password + salt;
 
-  // NOTE: Memory limit for deno deploy is 512MB:
-  // https://docs.deno.com/deploy/manual/pricing-and-limits/#memory-allocation
   const passwordHash = await hashSecret(passwordPlusSalt);
 
   const newUser: UserDB = {

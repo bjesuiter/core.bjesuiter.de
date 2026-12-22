@@ -1,7 +1,7 @@
 import { registerUser } from "@/utils/user_utils.ts";
 import { define } from "@/lib/page.ts";
 import { Card } from "../../components/Card.tsx";
-import { Icon } from "../../lib/fresh-iconify/Icon.tsx";
+import { Icon } from "@/components/Icon.tsx";
 
 /**
  * Utility function to register a user to the database.

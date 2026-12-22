@@ -3,10 +3,7 @@ import { LogoutButton } from "@/islands/LogoutButton.tsx";
 import { twJoin } from "tailwind-merge";
 
 export default function Menu(props: { className?: string; currentPath: string }) {
-  const classes = twJoin(
-    "flex flex-col gap-4",
-    props.className ?? "",
-  );
+  const classes = twJoin("flex flex-col gap-4", props.className ?? "");
 
   const links = [
     {

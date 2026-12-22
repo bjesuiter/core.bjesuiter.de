@@ -11,24 +11,20 @@ export default define.page(async (ctx) => {
   }
   const { user: currentUser } = authResult;
 
-  const connectedServiceResponse = await db.select().from(
-    ConnectedServicesTable,
-  ).where(
-    and(
-      eq(ConnectedServicesTable.owned_by, currentUser.id),
-      eq(ConnectedServicesTable.id, ctx.params.id),
-    ),
-  );
+  const connectedServiceResponse = await db
+    .select()
+    .from(ConnectedServicesTable)
+    .where(
+      and(
+        eq(ConnectedServicesTable.owned_by, currentUser.id),
+        eq(ConnectedServicesTable.id, ctx.params.id),
+      ),
+    );
 
   if (connectedServiceResponse.length === 0) {
     return (
-      <MessageBlock
-        title="Delete Connected Service"
-        backUrl="/connected-services"
-      >
-        <p>
-          Connected service with id {ctx.params.id} not found
-        </p>
+      <MessageBlock title="Delete Connected Service" backUrl="/connected-services">
+        <p>Connected service with id {ctx.params.id} not found</p>
       </MessageBlock>
     );
   }
@@ -36,25 +32,21 @@ export default define.page(async (ctx) => {
   const connectedService = connectedServiceResponse[0];
 
   // Perform the deletion
-  await db.delete(ConnectedServicesTable).where(
-    and(
-      eq(ConnectedServicesTable.owned_by, currentUser.id),
-      eq(ConnectedServicesTable.id, ctx.params.id),
-    ),
-  );
+  await db
+    .delete(ConnectedServicesTable)
+    .where(
+      and(
+        eq(ConnectedServicesTable.owned_by, currentUser.id),
+        eq(ConnectedServicesTable.id, ctx.params.id),
+      ),
+    );
 
   return (
-    <MessageBlock
-      title="Delete Connected Service"
-      backUrl="/connected-services"
-    >
+    <MessageBlock title="Delete Connected Service" backUrl="/connected-services">
       <p>
-        Connected service{" "}
-        <span className="font-bold">{connectedService.service_label}</span> (ID:
-        {" "}
-        {ctx.params.id}, Type:{" "}
-        <span className="font-bold">{connectedService.service_type}</span>) has been
-        successfully deleted.
+        Connected service <span className="font-bold">{connectedService.service_label}</span> (ID:{" "}
+        {ctx.params.id}, Type: <span className="font-bold">{connectedService.service_type}</span>)
+        has been successfully deleted.
       </p>
     </MessageBlock>
   );

@@ -25,11 +25,7 @@ export default define.page(async (ctx) => {
     <Card className="mx-auto w-[30rem]">
       <Toolbar
         title={`Edit User ${user.email}`}
-        titleSlot={
-          <h1 className="flex gap-2 items-center">
-            Edit User
-          </h1>
-        }
+        titleSlot={<h1 className="flex gap-2 items-center">Edit User</h1>}
         actionsSlotLeft={<NavButton href="/users">Back</NavButton>}
         actionsSlotRight={
           <span className="text-base rounded-md px-2 py-1 border border-teal-700 font-normal text-teal-700">
@@ -54,7 +50,9 @@ export default define.page(async (ctx) => {
         </FormFieldWithLabel>
 
         {/* <p>TODO: build a password change component</p> */}
-        <button type="submit" className="primary-btn">Save</button>
+        <button type="submit" className="primary-btn">
+          Save
+        </button>
       </form>
     </Card>
   );

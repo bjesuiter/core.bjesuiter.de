@@ -19,10 +19,11 @@ const user = [
   text("salt"),
 ];
 const root = ".cloudflare/output/v1/workers/default/bundle";
-const config = JSON.parse(
-  readFileSync(root + "/../worker.config.json", "utf8"),
-);
+const config = JSON.parse(readFileSync(root + "/../worker.config.json", "utf8"));
 assert.equal(config.name, "coresvc");
+assert.equal(config.observability.redactQueryString, true);
+assert.equal(config.observability.logs.enabled, true);
+assert.equal(config.observability.logs.invocationLogs, false);
 assert.equal(config.workersDev, false);
 assert.equal(config.previewUrls, false);
 assert.equal(config.env.STAGE.value, "workers");
@@ -87,8 +88,7 @@ const mf = new Miniflare({
         if (sql.includes('from "users"')) rows = [user];
         else if (sql.startsWith('insert into "sessions"')) session = args;
         else if (sql.startsWith('delete from "sessions"')) session = undefined;
-        else if (session && sql.includes('from "sessions"'))
-          rows = [[...session, ...user]];
+        else if (session && sql.includes('from "sessions"')) rows = [[...session, ...user]];
         else if (
           sql.includes('from "ddns_profiles"') &&
           ["fixture", "dual"].includes(args[0].value)
@@ -98,9 +98,7 @@ const mf = new Miniflare({
               ...[
                 "fixture",
                 "Example",
-                JSON.stringify([
-                  { record_name: "host.example.test", zone_id: "zone" },
-                ]),
+                JSON.stringify([{ record_name: "host.example.test", zone_id: "zone" }]),
                 "user",
                 "pass",
                 "client",
@@ -144,13 +142,10 @@ async function check(path, status, body, headers) {
   });
   const html = await res.text();
   if (res.headers.has("set-cookie")) cookie = res.headers.get("set-cookie");
-  console.log(path, res.status);
+  console.log(path.startsWith("/ddns/") ? "/ddns/[redacted]" : path, res.status);
   assert.equal(res.status, status);
   if (status === 303)
-    assert.equal(
-      res.headers.get("location"),
-      path === "/login" ? "/home" : "/login",
-    );
+    assert.equal(res.headers.get("location"), path === "/login" ? "/home" : "/login");
   return html;
 }
 try {
@@ -163,20 +158,13 @@ try {
 
   await check("/users/add", 303);
   await check("/", 303);
-  await check(
-    "/login",
-    401,
-    new URLSearchParams({ email: "user@example.test", password: "bad" }),
-  );
+  await check("/login", 401, new URLSearchParams({ email: "user@example.test", password: "bad" }));
   await check(
     "/login",
     303,
     new URLSearchParams({ email: "user@example.test", password: "password" }),
   );
-  assert.match(
-    cookie,
-    /session_token=.*HttpOnly.*Secure|session_token=.*Secure.*HttpOnly/,
-  );
+  assert.match(cookie, /session_token=.*HttpOnly.*Secure|session_token=.*Secure.*HttpOnly/);
   assert.match(
     await check("/home", 200, null, { cookie: cookie.split(";")[0] }),
     /Welcome, .*Example/,
@@ -194,22 +182,11 @@ try {
     authorization: headers.authorization,
   });
   await check("/ddns/fixture", 400, null, headers);
-  assert.equal(
-    await check("/ddns/fixture?ip=192.0.2.1", 200, "test", headers),
-    "OK",
-  );
+  assert.equal(await check("/ddns/fixture?ip=192.0.2.1", 200, "test", headers), "OK");
   assert.ok(dns && updated);
   updated = false;
   await check("/ddns/dual?ipv4=192.0.2.1", 400, null, headers);
-  assert.equal(
-    await check(
-      "/ddns/dual?ipv4=192.0.2.1&ipv6=2001:db8::1",
-      200,
-      null,
-      headers,
-    ),
-    "OK",
-  );
+  assert.equal(await check("/ddns/dual?ipv4=192.0.2.1&ipv6=2001:db8::1", 200, null, headers), "OK");
   assert.ok(aaaa && updated);
 } finally {
   await mf.dispose();

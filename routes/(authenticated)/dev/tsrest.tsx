@@ -4,7 +4,7 @@ import { apiCloudflareCom } from "@contracts/api.cloudflare.com/api.cloudflare.c
 
 // stub page to test import performance of ts-rest client
 export default define.page(() => {
-  const client = initClient(apiCloudflareCom, {
+  initClient(apiCloudflareCom, {
     baseUrl: "https://api.cloudflare.com/client/v4",
   });
   return (

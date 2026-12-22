@@ -19,39 +19,25 @@ export const listDNSRecords = c.router({
       zone_id: v.pipe(v.string(), v.length(32)),
     }),
     query: v.object({
-      comment: v.exactOptional(v.object({
-        ...cfTextFilterOptions.entries,
-        absent: v.exactOptional(v.string()),
-        present: v.exactOptional(v.string()),
-      })),
-      tag: v.exactOptional(v.object({
-        ...cfTextFilterOptions.entries,
-        absent: v.exactOptional(v.string()),
-        present: v.exactOptional(v.string()),
-      })),
+      comment: v.exactOptional(
+        v.object({
+          ...cfTextFilterOptions.entries,
+          absent: v.exactOptional(v.string()),
+          present: v.exactOptional(v.string()),
+        }),
+      ),
+      tag: v.exactOptional(
+        v.object({
+          ...cfTextFilterOptions.entries,
+          absent: v.exactOptional(v.string()),
+          present: v.exactOptional(v.string()),
+        }),
+      ),
       content: v.exactOptional(cfTextFilterOptions),
       name: v.exactOptional(cfTextFilterOptions),
-      direction: v.exactOptional(
-        v.union([
-          v.literal("asc"),
-          v.literal("desc"),
-        ]),
-        "asc",
-      ),
-      match: v.exactOptional(
-        v.union([
-          v.literal("all"),
-          v.literal("any"),
-        ]),
-        "all",
-      ),
-      tag_match: v.exactOptional(
-        v.union([
-          v.literal("all"),
-          v.literal("any"),
-        ]),
-        "all",
-      ),
+      direction: v.exactOptional(v.union([v.literal("asc"), v.literal("desc")]), "asc"),
+      match: v.exactOptional(v.union([v.literal("all"), v.literal("any")]), "all"),
+      tag_match: v.exactOptional(v.union([v.literal("all"), v.literal("any")]), "all"),
       order: v.exactOptional(
         v.union([
           v.literal("type"),
@@ -63,10 +49,7 @@ export const listDNSRecords = c.router({
         "type",
       ),
       page: v.exactOptional(v.pipe(v.number(), v.minValue(1)), 1),
-      per_page: v.exactOptional(
-        v.pipe(v.number(), v.minValue(1), v.maxValue(5000000)),
-        100,
-      ),
+      per_page: v.exactOptional(v.pipe(v.number(), v.minValue(1), v.maxValue(5000000)), 100),
       proxied: v.exactOptional(v.boolean()),
       type: v.exactOptional(cfDNSTypes),
     }),
@@ -74,12 +57,14 @@ export const listDNSRecords = c.router({
       200: v.object({
         ...cfEnvelope.entries,
         result: v.nullish(v.array(cfRecordResponse)),
-        result_info: v.nullish(v.object({
-          count: v.exactOptional(v.number()),
-          page: v.exactOptional(v.number()),
-          per_page: v.exactOptional(v.number()),
-          total: v.exactOptional(v.number()),
-        })),
+        result_info: v.nullish(
+          v.object({
+            count: v.exactOptional(v.number()),
+            page: v.exactOptional(v.number()),
+            per_page: v.exactOptional(v.number()),
+            total: v.exactOptional(v.number()),
+          }),
+        ),
       }),
     },
   },

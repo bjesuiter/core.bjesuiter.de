@@ -1,8 +1,5 @@
 import { db } from "@/lib/db/index.ts";
-import {
-  DbExecutionErrors,
-  dbSafeExecute,
-} from "@/lib/db/neverthrow/helpers.ts";
+import { DbExecutionErrors, dbSafeExecute } from "@/lib/db/neverthrow/helpers.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
 import { validateCfToken } from "./validateCfToken.ts";
 
@@ -11,11 +8,7 @@ import { validateCfToken } from "./validateCfToken.ts";
  * @param owned_by the user adding the connection, aka ctx.state.user.id
  * @returns a response to be passed to the client
  */
-export async function addCfConnection(
-  api_key: string,
-  owned_by: string,
-  label: string,
-) {
+export async function addCfConnection(api_key: string, owned_by: string, label: string) {
   if (!api_key) {
     return new Response("API Key is required", { status: 400 });
   }
@@ -37,8 +30,7 @@ export async function addCfConnection(
   };
 
   const dbResult = await dbSafeExecute(
-    db.insert(ConnectedServicesTable).values(newConnectedService)
-      .execute(),
+    db.insert(ConnectedServicesTable).values(newConnectedService).execute(),
   );
 
   const response = dbResult.match(
@@ -56,7 +48,7 @@ export async function addCfConnection(
             status: 400,
           });
         case DbExecutionErrors.ErrorWithMessage:
-          console.error(error.innerError);
+          console.error("Failed to add connection", "[redacted]");
           return new Response(error.innerError.message, { status: 400 });
       }
     },

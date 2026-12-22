@@ -1,10 +1,11 @@
 import z from "zod/v4";
 
-export const CheckboxSchema = z.literal("on").optional().transform((value) =>
-  value === "on"
-);
+const CheckboxSchema = z
+  .literal("on")
+  .optional()
+  .transform((value) => value === "on");
 
-export const DnsRecordSchema = z.object({
+const DnsRecordSchema = z.object({
   record_name: z.string().min(1),
   zone_id: z.string().min(1),
 });

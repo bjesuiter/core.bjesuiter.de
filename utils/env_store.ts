@@ -12,4 +12,3 @@ const envSchema = z.object({
 
 export const envStore = envSchema.parse(process.env);
 export const isProduction = envStore.STAGE !== "local";
-export const isRunningLocally = !isProduction;

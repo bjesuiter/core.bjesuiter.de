@@ -7,15 +7,13 @@ import { JSX } from "react";
  * @param props.children - The children of the toolbar - go in between the title and the actions.
  * @returns
  */
-export function Toolbar(
-  props: {
-    title?: string;
-    titleSlot?: JSX.Element | null;
-    actionsSlotRight?: JSX.Element | null;
-    actionsSlotLeft?: JSX.Element | null;
-    children?: JSX.Element | JSX.Element[] | null;
-  },
-) {
+export function Toolbar(props: {
+  title?: string;
+  titleSlot?: JSX.Element | null;
+  actionsSlotRight?: JSX.Element | null;
+  actionsSlotLeft?: JSX.Element | null;
+  children?: JSX.Element | JSX.Element[] | null;
+}) {
   return (
     <div className="flex flex-row gap-4 justify-between items-center mb-4">
       {props.actionsSlotLeft ?? null}

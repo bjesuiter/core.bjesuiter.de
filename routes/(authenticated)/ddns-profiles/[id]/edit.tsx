@@ -24,20 +24,12 @@ export default define.page(async (ctx) => {
     eq(DDNSProfilesTable.id, ctx.params.id),
   );
 
-  const profileResponse = await db.select()
-    .from(DDNSProfilesTable)
-    .where(profileSqlCondition);
+  const profileResponse = await db.select().from(DDNSProfilesTable).where(profileSqlCondition);
 
   if (profileResponse.length === 0) {
     return (
-      <MessageBlock
-        title="Edit DDNS Profile"
-        backUrl="/ddns-profiles"
-      >
-        <p>
-          DDNS profile with id {ctx.params.id}{" "}
-          not found or you don't have access to it.
-        </p>
+      <MessageBlock title="Edit DDNS Profile" backUrl="/ddns-profiles">
+        <p>DDNS profile with id {ctx.params.id} not found or you don't have access to it.</p>
       </MessageBlock>
     );
   }
@@ -45,16 +37,15 @@ export default define.page(async (ctx) => {
   const profile = profileResponse[0];
 
   // Load user's connected services for dropdown
-  const connectedServices = await db.select()
+  const connectedServices = await db
+    .select()
     .from(ConnectedServicesTable)
     .where(eq(ConnectedServicesTable.owned_by, user.id));
 
   // HANDLE POST REQUEST
   if (ctx.req.method === "POST") {
     const formData = await ctx.req.formData();
-    const parsedInput = DDNSProfileFormSchema.safeParse(
-      Object.fromEntries(formData),
-    );
+    const parsedInput = DDNSProfileFormSchema.safeParse(Object.fromEntries(formData));
 
     if (!parsedInput.success) {
       return (
@@ -72,7 +63,8 @@ export default define.page(async (ctx) => {
     }
 
     // Update the profile
-    await db.update(DDNSProfilesTable)
+    await db
+      .update(DDNSProfilesTable)
       .set({
         profileName: parsedInput.data.profile_name,
         dnsRecords: parsedInput.data.dns_records,
@@ -86,14 +78,10 @@ export default define.page(async (ctx) => {
       .where(profileSqlCondition);
 
     return (
-      <MessageBlock
-        title="DDNS Profile Updated"
-        backUrl="/ddns-profiles"
-      >
+      <MessageBlock title="DDNS Profile Updated" backUrl="/ddns-profiles">
         <p className="text-green-600">
-          DDNS profile{" "}
-          <span className="font-bold">{parsedInput.data.profile_name}</span>{" "}
-          has been successfully updated.
+          DDNS profile <span className="font-bold">{parsedInput.data.profile_name}</span> has been
+          successfully updated.
         </p>
         <div className="mt-4 p-4 bg-blue-50 border border-blue-300 rounded">
           <h4 className="font-bold mb-2">Updated DNS Records:</h4>
@@ -119,28 +107,21 @@ export default define.page(async (ctx) => {
         <h4 className="font-bold mb-2">Profile Information:</h4>
         <div className="text-sm space-y-1">
           <div>
-            <strong>Profile ID:</strong>{" "}
-            <span className="font-mono">{profile.id}</span>
+            <strong>Profile ID:</strong> <span className="font-mono">{profile.id}</span>
           </div>
           <div>
-            <strong>Username:</strong>{" "}
-            <span className="font-mono">{profile.ddnsUsername}</span>
+            <strong>Username:</strong> <span className="font-mono">{profile.ddnsUsername}</span>
           </div>
           <div className="text-gray-600 italic">
-            Note: Credentials cannot be changed. Duplicate the profile if needed
-            and delete the old one.
+            Note: Credentials cannot be changed. Duplicate the profile if needed and delete the old
+            one.
           </div>
         </div>
       </div>
 
-      <form
-        method="POST"
-        className="flex flex-col gap-6 max-w-2xl"
-      >
+      <form method="POST" className="flex flex-col gap-6 max-w-2xl">
         <FormFieldWithLabel label="Profile Name" forId="profile_name">
-          <span className="text-sm text-gray-500 pl-1">
-            (e.g., "Home Network", "Office DDNS")
-          </span>
+          <span className="text-sm text-gray-500 pl-1">(e.g., "Home Network", "Office DDNS")</span>
           <input
             type="text"
             name="profile_name"
@@ -150,18 +131,11 @@ export default define.page(async (ctx) => {
           />
         </FormFieldWithLabel>
 
-        <FormFieldWithLabel
-          label="Connected Service"
-          forId="connected_service_id"
-        >
+        <FormFieldWithLabel label="Connected Service" forId="connected_service_id">
           <span className="text-sm text-gray-500 pl-1">
             (select which Cloudflare account to use)
           </span>
-          <select
-            name="connected_service_id"
-            id="connected_service_id"
-            required
-          >
+          <select name="connected_service_id" id="connected_service_id" required>
             {connectedServices.map((service) => (
               <option
                 key={service.id}
@@ -190,13 +164,8 @@ export default define.page(async (ctx) => {
           </textarea>
         </FormFieldWithLabel>
 
-        <FormFieldWithLabel
-          label="Allowed User Agent (Optional)"
-          forId="allowed_user_agent"
-        >
-          <span className="text-sm text-gray-500 pl-1">
-            (leave empty to allow any user agent)
-          </span>
+        <FormFieldWithLabel label="Allowed User Agent (Optional)" forId="allowed_user_agent">
+          <span className="text-sm text-gray-500 pl-1">(leave empty to allow any user agent)</span>
           <input
             type="text"
             name="allowed_user_agent"
@@ -206,11 +175,7 @@ export default define.page(async (ctx) => {
           />
         </FormFieldWithLabel>
 
-        <FormFieldWithLabel
-          label="Enable IPv4 Updates"
-          forId="ipv4_enabled"
-          inline
-        >
+        <FormFieldWithLabel label="Enable IPv4 Updates" forId="ipv4_enabled" inline>
           <input
             type="checkbox"
             name="ipv4_enabled"
@@ -219,11 +184,7 @@ export default define.page(async (ctx) => {
           />
         </FormFieldWithLabel>
 
-        <FormFieldWithLabel
-          label="Enable IPv6 Updates"
-          forId="ipv6_enabled"
-          inline
-        >
+        <FormFieldWithLabel label="Enable IPv6 Updates" forId="ipv6_enabled" inline>
           <input
             type="checkbox"
             name="ipv6_enabled"
@@ -240,11 +201,12 @@ export default define.page(async (ctx) => {
       <div className="p-4 bg-blue-50 border border-blue-300 rounded text-sm">
         <h4 className="font-bold mb-2">ℹ️ Current DDNS Endpoint:</h4>
         <code className="text-sm break-all">
-          POST {ctx.url.origin}/ddns/{profile.id}?{profile.ipv4Enabled ? "ipv4=<your_ipv4>" : ""}{profile.ipv4Enabled && profile.ipv6Enabled ? "&" : ""}{profile.ipv6Enabled ? "ipv6=<your_ipv6>" : ""}
+          POST {ctx.url.origin}/ddns/{profile.id}?{profile.ipv4Enabled ? "ipv4=<your_ipv4>" : ""}
+          {profile.ipv4Enabled && profile.ipv6Enabled ? "&" : ""}
+          {profile.ipv6Enabled ? "ipv6=<your_ipv6>" : ""}
         </code>
         <p className="text-gray-600 mt-2">
-          Use Basic Auth with username:{" "}
-          <span className="font-mono">{profile.ddnsUsername}</span>
+          Use Basic Auth with username: <span className="font-mono">{profile.ddnsUsername}</span>
         </p>
       </div>
     </Card>

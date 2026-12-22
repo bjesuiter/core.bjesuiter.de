@@ -1,0 +1,12 @@
+{
+  "ignorePatterns": [
+    "src/routeTree.gen.ts",
+    ".beans/**",
+    ".cursor/**",
+    "CHANGELOG.md",
+    "static/**",
+    "bun.lock",
+    ".beans.yml",
+    ".vscode/*.code-snippets"
+  ]
+}

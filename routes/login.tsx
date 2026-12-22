@@ -23,27 +23,21 @@ export const handler = define.handlers({
 
     const parsedEmail = z.email().toLowerCase().trim().safeParse(email);
     if (!parsedEmail.success) {
-      return new Response(
-        "Email is required and must be a valid e-mail address",
-        {
-          status: 400,
-        },
-      );
+      return new Response("Email is required and must be a valid e-mail address", {
+        status: 400,
+      });
     }
 
     const parsedPassword = z.string().safeParse(password);
     if (!parsedPassword.success) {
-      return new Response(
-        "Password is required and must be at least 8 characters long",
-        {
-          status: 400,
-        },
-      );
+      return new Response("Password is required and must be at least 8 characters long", {
+        status: 400,
+      });
     }
 
     const userDbResult = await getUserByEmail(parsedEmail.data);
     if (userDbResult.isErr()) {
-      console.error(`User "${parsedEmail.data}" was not found`);
+      console.error("User [redacted] was not found");
       // CAUTION: Returning 401 here instead of 404 to avoid leaking information about the existence of the user
       return new Response("User or password is incorrect", { status: 401 });
     }
@@ -54,7 +48,7 @@ export const handler = define.handlers({
     const valid = constantTimeEqual(reqPasswordHash, dbPasswordHash);
 
     if (!valid) {
-      console.error(`User ${email} provided wrong password`);
+      console.error("User [redacted] provided wrong password");
       return new Response("User or password is incorrect", { status: 401 });
     }
 

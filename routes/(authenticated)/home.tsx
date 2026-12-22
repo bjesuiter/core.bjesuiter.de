@@ -22,9 +22,7 @@ export default define.page(async (ctx) => {
       <hr className="my-4 border-b border-gray-300" />
 
       <footer className="text-sm text-gray-500 text-center justify-self-end">
-        <p>
-          WORKER_VERSION: {deploymentId}
-        </p>
+        <p>WORKER_VERSION: {deploymentId}</p>
       </footer>
     </div>
   );

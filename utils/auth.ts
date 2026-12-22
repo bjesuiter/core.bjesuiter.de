@@ -1,20 +1,11 @@
 import { db } from "@/lib/db/index.ts";
-import {
-  SessionDB,
-  SessionFrontend,
-  SessionsTable,
-} from "@/lib/db/schemas/sessions.table.ts";
+import { SessionDB, SessionFrontend, SessionsTable } from "@/lib/db/schemas/sessions.table.ts";
 import { eq } from "drizzle-orm";
 import { err, ok, Result, ResultAsync } from "neverthrow";
 import { Cookie } from "tough-cookie";
 
 import { UserFrontend, UsersTable } from "../lib/db/schemas/users.table.ts";
-import {
-  constantTimeEqual,
-  generateSecureRandomString,
-  hashSecret,
-} from "./auth_helpers.ts";
-import { Span } from "@opentelemetry/api";
+import { constantTimeEqual, generateSecureRandomString, hashSecret } from "./auth_helpers.ts";
 
 /**
  * This Session implementation is based on https://lucia-auth.com/sessions/basic
@@ -41,11 +32,7 @@ const sessionExpiresInSeconds = 60 * 60 * 24; // 1 day
 /**
  * Stores the session hash in Turso.
  */
-export async function createSession({
-  userId,
-}: {
-  userId: string;
-}): Promise<SessionWithToken> {
+export async function createSession({ userId }: { userId: string }): Promise<SessionWithToken> {
   const now = new Date();
   const id = generateSecureRandomString();
   const secret = generateSecureRandomString();
@@ -70,7 +57,7 @@ export async function createSession({
   return session;
 }
 
-export enum SessionWithUserErrors {
+enum SessionWithUserErrors {
   UnknownDbError = "UnknownDbError",
   SessionOrUserNotFound = "SessionOrUserNotFound",
   SessionExpired = "SessionExpired",
@@ -84,28 +71,20 @@ export enum SessionWithUserErrors {
  */
 async function getSessionWithUser(
   sessionId: string,
-): Promise<
-  Result<{ session: SessionDB; user: UserFrontend }, SessionWithUserErrors>
-> {
+): Promise<Result<{ session: SessionDB; user: UserFrontend }, SessionWithUserErrors>> {
   const now = new Date();
 
-  const selectPromise = db.select().from(SessionsTable)
+  const selectPromise = db
+    .select()
+    .from(SessionsTable)
     .where(eq(SessionsTable.id, sessionId))
-    .innerJoin(
-      UsersTable,
-      eq(SessionsTable.userId, UsersTable.id),
-    )
+    .innerJoin(UsersTable, eq(SessionsTable.userId, UsersTable.id))
     .limit(1);
 
-  const selectResult = await ResultAsync.fromPromise(
-    selectPromise,
-    (error: unknown) => {
-      console.error(
-        `getSessionWithUser for sessionId '${sessionId}' failed: ${error}`,
-      );
-      return SessionWithUserErrors.UnknownDbError;
-    },
-  );
+  const selectResult = await ResultAsync.fromPromise(selectPromise, () => {
+    console.error(`getSessionWithUser for sessionId '[redacted]' failed: [redacted]`);
+    return SessionWithUserErrors.UnknownDbError;
+  });
   if (selectResult.isErr()) {
     return err(selectResult.error);
   }
@@ -129,10 +108,7 @@ async function getSessionWithUser(
   } satisfies UserFrontend;
 
   // Check expiration
-  if (
-    now.getTime() - session.createdAt.getTime() >=
-      sessionExpiresInSeconds * 1000
-  ) {
+  if (now.getTime() - session.createdAt.getTime() >= sessionExpiresInSeconds * 1000) {
     await deleteSession(sessionId);
     return err(SessionWithUserErrors.SessionExpired);
   }
@@ -140,7 +116,7 @@ async function getSessionWithUser(
   return ok({ session, user });
 }
 
-export async function validateSessionToken(
+async function validateSessionToken(
   token: string,
 ): Promise<{ session: SessionFrontend; user: UserFrontend } | false> {
   const tokenParts = token.split(".");
@@ -153,7 +129,7 @@ export async function validateSessionToken(
   const sessionWithUserResult = await getSessionWithUser(sessionId);
   if (sessionWithUserResult.isErr()) {
     console.error(
-      `getSessionWithUser for sessionId '${sessionId}' failed: ${sessionWithUserResult.error}`,
+      `getSessionWithUser for sessionId '[redacted]' failed: ${sessionWithUserResult.error}`,
     );
     return false;
   }
@@ -193,20 +169,16 @@ export enum AuthErrors {
 
 export async function isRequestAuthenticated(
   req: Request,
-  span?: Span,
-): Promise<
-  Result<{ session: SessionFrontend; user: UserFrontend }, AuthErrors>
-> {
+): Promise<Result<{ session: SessionFrontend; user: UserFrontend }, AuthErrors>> {
   // Step 1 - analyze the request
   console.time("getSessionCookie");
-  const reqCookies = req.headers.get("cookie")?.split(";").map(
-    (cookieString) => {
+  const reqCookies = req.headers
+    .get("cookie")
+    ?.split(";")
+    .map((cookieString) => {
       return Cookie.parse(cookieString);
-    },
-  );
-  const sessionTokenCookie = reqCookies?.find(
-    (cookie) => cookie?.key === "session_token",
-  );
+    });
+  const sessionTokenCookie = reqCookies?.find((cookie) => cookie?.key === "session_token");
   if (!sessionTokenCookie) {
     console.log("No session token cookie found - not authenticated");
     return err(AuthErrors.NoSessionTokenCookie);
@@ -219,9 +191,7 @@ export async function isRequestAuthenticated(
   console.timeEnd("validateSessionToken");
 
   if (!userAndSession) {
-    console.log(
-      "Session not found, expired or invalid - not authenticated",
-    );
+    console.log("Session not found, expired or invalid - not authenticated");
     return err(AuthErrors.SessionInvalid);
   }
 

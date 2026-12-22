@@ -1,2 +1,2 @@
-import {trace} from "@opentelemetry/api"
-export const appTracer=trace.getTracer("coresvc")
+import { trace } from "@opentelemetry/api";
+export const appTracer = trace.getTracer("coresvc");

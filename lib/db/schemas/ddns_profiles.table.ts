@@ -21,11 +21,13 @@ export const DDNSProfilesTable = sqliteTable("ddns_profiles", {
   lastUsedAt: text("last_used_at"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
-  ownedBy: text("owned_by").references(() => UsersTable.id).notNull(),
-  ipv4Enabled: integer("ipv4_enabled", { mode: "boolean" }).notNull().default(
-    sql`1`,
-  ),
-  ipv6Enabled: integer("ipv6_enabled", { mode: "boolean" }).notNull().default(
-    sql`0`,
-  ),
+  ownedBy: text("owned_by")
+    .references(() => UsersTable.id)
+    .notNull(),
+  ipv4Enabled: integer("ipv4_enabled", { mode: "boolean" })
+    .notNull()
+    .default(sql`1`),
+  ipv6Enabled: integer("ipv6_enabled", { mode: "boolean" })
+    .notNull()
+    .default(sql`0`),
 });

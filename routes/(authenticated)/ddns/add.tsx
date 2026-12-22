@@ -49,16 +49,15 @@ export default define.page(async (ctx) => {
   const { user } = authResult;
 
   // Load user's connected services for dropdown
-  const connectedServices = await db.select()
+  const connectedServices = await db
+    .select()
     .from(ConnectedServicesTable)
     .where(eq(ConnectedServicesTable.owned_by, user.id));
 
   // HANDLE POST REQUEST
   if (ctx.req.method === "POST") {
     const formData = await ctx.req.formData();
-    const parsedInput = DDNSProfileFormSchema.safeParse(
-      Object.fromEntries(formData),
-    );
+    const parsedInput = DDNSProfileFormSchema.safeParse(Object.fromEntries(formData));
 
     if (!parsedInput.success) {
       return (
@@ -99,12 +98,8 @@ export default define.page(async (ctx) => {
       <Card className="flex flex-col gap-4 mx-auto w-125">
         <Toolbar
           title="DDNS Profile Created"
-          actionsSlotLeft={
-            <NavButton href="/ddns-profiles">Back to List</NavButton>
-          }
-          actionsSlotRight={
-            <NavButton href="/ddns-profiles/add">Add Another</NavButton>
-          }
+          actionsSlotLeft={<NavButton href="/ddns-profiles">Back to List</NavButton>}
+          actionsSlotRight={<NavButton href="/ddns-profiles/add">Add Another</NavButton>}
         />
         <h2 className="text-green-600">Profile Created Successfully!</h2>
 
@@ -114,10 +109,7 @@ export default define.page(async (ctx) => {
             <li>Profile Name: {parsedInput.data.profile_name}</li>
             <li>Profile ID: {profileId}</li>
             <li>
-              DNS Records:{" "}
-              {parsedInput.data.dns_records.map((r) => r.record_name).join(
-                ", ",
-              )}
+              DNS Records: {parsedInput.data.dns_records.map((r) => r.record_name).join(", ")}
             </li>
           </ul>
         </div>
@@ -141,9 +133,7 @@ export default define.page(async (ctx) => {
           <code className="text-sm break-all">
             POST {ctx.url.origin}/ddns/{profileId}?ip=YOUR_IP
           </code>
-          <p className="text-sm text-gray-600">
-            Use Basic Auth with the credentials above
-          </p>
+          <p className="text-sm text-gray-600">Use Basic Auth with the credentials above</p>
         </div>
       </Card>
     );
@@ -157,43 +147,22 @@ export default define.page(async (ctx) => {
         actionsSlotLeft={<NavButton href="/ddns-profiles">Back</NavButton>}
       />
 
-      {connectedServices.length === 0
-        ? (
-          <div className="p-4 bg-yellow-50 border border-yellow-300 rounded">
-            <p className="text-yellow-800">
-              You need to add a Connected Service (Cloudflare) first!
-            </p>
-            <NavButton href="/connected-services/add">
-              Add Connected Service
-            </NavButton>
-          </div>
-        )
-        : (
-          <>
-          </>
-        )}
+      {connectedServices.length === 0 ? (
+        <div className="p-4 bg-yellow-50 border border-yellow-300 rounded">
+          <p className="text-yellow-800">You need to add a Connected Service (Cloudflare) first!</p>
+          <NavButton href="/connected-services/add">Add Connected Service</NavButton>
+        </div>
+      ) : (
+        <></>
+      )}
 
-      <form
-        action="/ddns-profiles/add"
-        method="POST"
-        className="flex flex-col gap-6 max-w-2xl"
-      >
+      <form action="/ddns-profiles/add" method="POST" className="flex flex-col gap-6 max-w-2xl">
         <FormFieldWithLabel label="Profile Name" forId="profile_name">
-          <span className="text-sm text-gray-500 pl-1">
-            (e.g., "Home Network", "Office DDNS")
-          </span>
-          <input
-            type="text"
-            name="profile_name"
-            id="profile_name"
-            required
-          />
+          <span className="text-sm text-gray-500 pl-1">(e.g., "Home Network", "Office DDNS")</span>
+          <input type="text" name="profile_name" id="profile_name" required />
         </FormFieldWithLabel>
 
-        <FormFieldWithLabel
-          label="Connected Service"
-          forId="connected_service_id"
-        >
+        <FormFieldWithLabel label="Connected Service" forId="connected_service_id">
           <span className="text-sm text-gray-500 pl-1">
             (select which Cloudflare account to use)
           </span>
@@ -233,13 +202,8 @@ export default define.page(async (ctx) => {
           </textarea>
         </FormFieldWithLabel>
 
-        <FormFieldWithLabel
-          label="Allowed User Agent (Optional)"
-          forId="allowed_user_agent"
-        >
-          <span className="text-sm text-gray-500 pl-1">
-            (leave empty to allow any user agent)
-          </span>
+        <FormFieldWithLabel label="Allowed User Agent (Optional)" forId="allowed_user_agent">
+          <span className="text-sm text-gray-500 pl-1">(leave empty to allow any user agent)</span>
           <input
             type="text"
             name="allowed_user_agent"
@@ -248,11 +212,7 @@ export default define.page(async (ctx) => {
           />
         </FormFieldWithLabel>
 
-        <button
-          type="submit"
-          className="primary-btn"
-          disabled={connectedServices.length === 0}
-        >
+        <button type="submit" className="primary-btn" disabled={connectedServices.length === 0}>
           Create DDNS Profile
         </button>
       </form>
@@ -262,9 +222,7 @@ export default define.page(async (ctx) => {
         <ol className="list-decimal list-inside space-y-1">
           <li>Create a profile with DNS records you want to update</li>
           <li>Unique username/password will be auto-generated</li>
-          <li>
-            Use the endpoint with Basic Auth to update all records at once
-          </li>
+          <li>Use the endpoint with Basic Auth to update all records at once</li>
           <li>All records in the profile will be updated to the same IP</li>
         </ol>
       </div>

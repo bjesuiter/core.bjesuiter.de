@@ -10,6 +10,23 @@ export async function serve(
   params: Record<string, string>,
   protectedPage = true,
 ) {
+  try {
+    return await renderPage(page, req, params, protectedPage);
+  } catch (error) {
+    if (error instanceof Response) return error;
+    if (process.env.STAGE === "local") throw error;
+    // Drizzle errors can include the SQL statement and its parameter values.
+    console.error("Request failed", req.method, "[redacted]");
+    return new Response("Internal Server Error", { status: 500 });
+  }
+}
+
+async function renderPage(
+  page: Page,
+  req: Request,
+  params: Record<string, string>,
+  protectedPage: boolean,
+) {
   const url = new URL(req.url);
   let auth: Awaited<CoreSvcContext["authPromise"]> = {
     type: "response",

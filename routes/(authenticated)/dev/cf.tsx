@@ -3,7 +3,7 @@ import { define } from "../../../lib/page.ts";
 
 // stub page to test import performance of cf_api_client
 export default define.page(() => {
-  const client = getCfApiClient();
+  getCfApiClient();
   return (
     <div>
       <h1>Hello, world!</h1>

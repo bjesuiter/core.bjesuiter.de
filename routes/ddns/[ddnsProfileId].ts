@@ -11,10 +11,13 @@ import pMap from "p-map";
 import { err, ok, Result } from "neverthrow";
 import type { cfClient } from "@/types/restClients.ts";
 
-type UpdateOneRecordResult = Result<void, {
-  type: UpdateOneRecordErrorType;
-  innerError?: Error;
-}>;
+type UpdateOneRecordResult = Result<
+  void,
+  {
+    type: UpdateOneRecordErrorType;
+    innerError?: Error;
+  }
+>;
 type UpdateOneRecordError = {
   type: UpdateOneRecordErrorType;
   innerError?: Error;
@@ -43,9 +46,7 @@ async function updateOneRecord({
   newIP: string;
   type: keyof typeof IP_RECORD_TYPE;
   cfClient: cfClient;
-}): Promise<
-  Result<void, UpdateOneRecordError>
-> {
+}): Promise<Result<void, UpdateOneRecordError>> {
   try {
     // Find existing record
     const listResponse = await cfClient.zones.zone_id.dns_records.list({
@@ -59,12 +60,9 @@ async function updateOneRecord({
     if (listResponse.status !== 200) {
       return err({
         type: UpdateOneRecordErrorType.FailedToListDNSRecords,
-        innerError: new Error(
-          `Failed to list DNS records: ${listResponse.status}`,
-          {
-            cause: listResponse.body,
-          },
-        ),
+        innerError: new Error(`Failed to list DNS records: ${listResponse.status}`, {
+          cause: listResponse.body,
+        }),
       });
     }
 
@@ -72,9 +70,7 @@ async function updateOneRecord({
 
     // Record is already up to date
     if (existingRecords.length > 0 && existingRecords[0].content === newIP) {
-      console.log(
-        `Record ${recordName} already up to date with ip${type}: ${newIP}`,
-      );
+      console.log(`Record [redacted] already up to date with ${type}: [redacted]`);
       return ok();
     }
 
@@ -92,18 +88,13 @@ async function updateOneRecord({
       });
 
       if (updateResponse.status === 200) {
-        console.log(
-          `Record ${recordName} updated successfully to ip${type}: ${newIP}`,
-        );
+        console.log(`Record [redacted] updated successfully to ${type}: [redacted]`);
       } else {
         return err({
           type: UpdateOneRecordErrorType.FailedToUpdateRecord,
-          innerError: new Error(
-            `Failed to update record: ${updateResponse.status}`,
-            {
-              cause: updateResponse.body,
-            },
-          ),
+          innerError: new Error(`Failed to update record: ${updateResponse.status}`, {
+            cause: updateResponse.body,
+          }),
         });
       }
     } else {
@@ -119,31 +110,20 @@ async function updateOneRecord({
       });
 
       if (createResponse.status === 200) {
-        console.log(
-          `Record ${recordName} created successfully with ip${type}: ${newIP}`,
-        );
+        console.log(`Record [redacted] created successfully with ${type}: [redacted]`);
       } else {
         return err({
           type: UpdateOneRecordErrorType.FailedToCreateRecord,
-          innerError: new Error(
-            `Failed to create record: ${createResponse.status}`,
-            {
-              cause: createResponse.body,
-            },
-          ),
+          innerError: new Error(`Failed to create record: ${createResponse.status}`, {
+            cause: createResponse.body,
+          }),
         });
       }
     }
   } catch (e) {
     const errorMsg = e instanceof Error ? e.message : String(e);
 
-    console.error(
-      `Failed to update/create DNS record ${recordName}: ${errorMsg}`,
-    );
-    // These events are not shown in deno deploy ui at the moment
-    // span.addEvent(
-    //   `Failed to update/create DNS record ${recordName}: ${errorMsg}`,
-    // );
+    console.error(`Failed to update/create DNS record [redacted]: [redacted]`);
     return err({
       type: UpdateOneRecordErrorType.FailedToUpdateRecord,
       innerError: new Error(errorMsg),
@@ -152,32 +132,29 @@ async function updateOneRecord({
   return ok();
 }
 
-async function updateDnsViaProfile(
-  req: Request,
-  ctx: PageContext,
-  span: Span,
-): Promise<Response> {
+async function updateDnsViaProfile(req: Request, ctx: PageContext, span: Span): Promise<Response> {
   console.log("Request received", {
     method: req.method,
-    url: req.url,
+    url: "/ddns/[redacted]",
   });
 
   const profileId = ctx.params.ddnsProfileId;
-  span.setAttribute("profileId", profileId);
+  span.setAttribute("profileId", "[redacted]");
 
   // Step 1 - Load DDNS profile from database
-  const profileResult = await db.select({
-    id: DDNSProfilesTable.id,
-    profileName: DDNSProfilesTable.profileName,
-    dnsRecords: DDNSProfilesTable.dnsRecords,
-    ddnsUsername: DDNSProfilesTable.ddnsUsername,
-    ddnsPassword: DDNSProfilesTable.ddnsPassword,
-    allowedUserAgent: DDNSProfilesTable.allowedUserAgent,
-    connectedServiceId: DDNSProfilesTable.connectedServiceId,
-    apiKey: ConnectedServicesTable.api_key,
-    ipv4Enabled: DDNSProfilesTable.ipv4Enabled,
-    ipv6Enabled: DDNSProfilesTable.ipv6Enabled,
-  })
+  const profileResult = await db
+    .select({
+      id: DDNSProfilesTable.id,
+      profileName: DDNSProfilesTable.profileName,
+      dnsRecords: DDNSProfilesTable.dnsRecords,
+      ddnsUsername: DDNSProfilesTable.ddnsUsername,
+      ddnsPassword: DDNSProfilesTable.ddnsPassword,
+      allowedUserAgent: DDNSProfilesTable.allowedUserAgent,
+      connectedServiceId: DDNSProfilesTable.connectedServiceId,
+      apiKey: ConnectedServicesTable.api_key,
+      ipv4Enabled: DDNSProfilesTable.ipv4Enabled,
+      ipv6Enabled: DDNSProfilesTable.ipv6Enabled,
+    })
     .from(DDNSProfilesTable)
     .leftJoin(
       ConnectedServicesTable,
@@ -189,7 +166,7 @@ async function updateDnsViaProfile(
   if (profileResult.length === 0) {
     span.setStatus({
       code: SpanStatusCode.ERROR,
-      message: `DDNS profile '${profileId}' not found`,
+      message: `DDNS profile [redacted] not found`,
     });
     span.end();
     return new Response("Not found", {
@@ -198,7 +175,7 @@ async function updateDnsViaProfile(
   }
 
   const profile = profileResult[0];
-  span.setAttribute("profileName", profile.profileName);
+  span.setAttribute("profileName", "[redacted]");
 
   // Step 2 - Validate authorization
   const authHeader = req.headers.get("authorization");
@@ -214,14 +191,9 @@ async function updateDnsViaProfile(
     });
   }
 
-  const decodedAuthString = new TextDecoder().decode(
-    Buffer.from(authString ?? "", "base64"),
-  );
+  const decodedAuthString = new TextDecoder().decode(Buffer.from(authString ?? "", "base64"));
   const [username, password] = decodedAuthString.split(":");
-  if (
-    username !== profile.ddnsUsername ||
-    password !== profile.ddnsPassword
-  ) {
+  if (username !== profile.ddnsUsername || password !== profile.ddnsPassword) {
     span.setStatus({
       code: SpanStatusCode.ERROR,
       message: "Unauthorized - Invalid username or password",
@@ -238,7 +210,7 @@ async function updateDnsViaProfile(
     if (userAgent !== profile.allowedUserAgent) {
       span.setStatus({
         code: SpanStatusCode.ERROR,
-        message: `Forbidden - User agent '${userAgent}' is not allowed`,
+        message: `Forbidden - User agent [redacted] is not allowed`,
       });
       span.end();
       return new Response("Forbidden", {
@@ -255,14 +227,14 @@ async function updateDnsViaProfile(
   };
 
   if (profile.ipv4Enabled) {
-    span.setAttribute("ddnsIpV4", ip.ipv4 ?? "missing");
+    span.setAttribute("ddnsIpV4", ip.ipv4 ? "[redacted]" : "missing");
   }
 
   if (profile.ipv6Enabled) {
-    span.setAttribute("ddnsIpV6", ip.ipv6 ?? "missing");
+    span.setAttribute("ddnsIpV6", ip.ipv6 ? "[redacted]" : "missing");
   }
 
-  const sourceIp = req.headers.get("CF-Connecting-IP") ?? "unknown";
+  const sourceIp = req.headers.has("CF-Connecting-IP") ? "[redacted]" : "unknown";
   span.setAttribute("sourceIp", sourceIp);
 
   if (ip.ipv4 == null && profile.ipv4Enabled) {
@@ -275,7 +247,7 @@ async function updateDnsViaProfile(
       status: 400,
     });
   }
-    
+
   if (ip.ipv6 == null && profile.ipv6Enabled) {
     span.setStatus({
       code: SpanStatusCode.ERROR,
@@ -287,17 +259,9 @@ async function updateDnsViaProfile(
     });
   }
 
-
-
-
   // Step 5 - Update DNS records
-  const dnsRecords = profile.dnsRecords as Array<
-    { record_name: string; zone_id: string }
-  >;
-  span.setAttribute(
-    "recordsToUpdate",
-    dnsRecords.map((r) => r.record_name),
-  );
+  const dnsRecords = profile.dnsRecords as Array<{ record_name: string; zone_id: string }>;
+  span.setAttribute("recordsToUpdate", dnsRecords.length);
 
   if (!profile.apiKey) {
     span.setStatus({
@@ -333,17 +297,21 @@ async function updateDnsViaProfile(
   }): Promise<Array<UpdateOneRecordResult>> {
     if (!enabled || ipValue == null) return [];
     const newIP = ipValue;
-    return await pMap(dnsRecords, (record) => {
-      return updateOneRecord({
-        zoneId: record.zone_id,
-        recordName: record.record_name,
-        newIP,
-        type,
-        cfClient: outerCfClient,
-      });
-    }, {
-      concurrency,
-    });
+    return await pMap(
+      dnsRecords,
+      (record) => {
+        return updateOneRecord({
+          zoneId: record.zone_id,
+          recordName: record.record_name,
+          newIP,
+          type,
+          cfClient: outerCfClient,
+        });
+      },
+      {
+        concurrency,
+      },
+    );
   }
 
   const updateResultsIPv4 = await runUpdatesForType({
@@ -372,7 +340,7 @@ async function updateDnsViaProfile(
     updateResults
       .filter((result) => result.isErr())
       .forEach((result) => {
-        console.error(result.error);
+        console.error(result.error.type, "[redacted]");
       });
 
     span.end();
@@ -382,7 +350,8 @@ async function updateDnsViaProfile(
   }
 
   // Step 6 - Update lastUsedAt timestamp
-  await db.update(DDNSProfilesTable)
+  await db
+    .update(DDNSProfilesTable)
     .set({
       lastUsedAt: new Date().toISOString(),
     })
@@ -410,10 +379,7 @@ async function updateDnsViaProfile(
  */
 
 export const handler = define.handlers((ctx) => {
-  return appTracer.startActiveSpan(
-    `update ddns via profile '${ctx.params.ddnsProfileId}'`,
-    async (span) => {
-      return await updateDnsViaProfile(ctx.req, ctx, span);
-    },
-  );
+  return appTracer.startActiveSpan(`update ddns via profile [redacted]`, async (span) => {
+    return await updateDnsViaProfile(ctx.req, ctx, span);
+  });
 });

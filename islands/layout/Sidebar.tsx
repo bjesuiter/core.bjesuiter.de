@@ -1,5 +1,5 @@
 import Menu from "@/components/menu.tsx";
-import { Icon } from "@/lib/fresh-iconify/Icon.tsx";
+import { Icon } from "@/components/Icon.tsx";
 import { twJoin } from "tailwind-merge";
 
 /**
@@ -9,12 +9,7 @@ import { twJoin } from "tailwind-merge";
  * @requires the surrounding component to have position: relative,
  * so the absolute toolbar can be positioned correctly
  */
-export function Sidebar(
-  props: {
-    url: URL;
-    open: boolean; toggle: ()=>void;
-  },
-) {
+export function Sidebar(props: { url: URL; open: boolean; toggle: () => void }) {
   const handleOpenCloseButtonClick = () => {
     props.toggle();
     // props.onOpenChange?.(sidebarOpen.value);
@@ -41,8 +36,7 @@ export function Sidebar(
           className="hover:rounded-md hover:bg-primary/20 p-1 aspect-square h-8 w-8"
           onClick={handleOpenCloseButtonClick}
         >
-          <Icon className="text-2xl icon-[mynaui--sidebar] select-none">
-          </Icon>
+          <Icon className="text-2xl icon-[mynaui--sidebar] select-none"></Icon>
         </button>
       </div>
 
@@ -57,18 +51,14 @@ export function Sidebar(
         <h1
           className={twJoin(
             "text-2xl font-bold mb-4 mt-0 text-center duration-200 transition-all",
-            props.open
-              ? "visible opacity-100"
-              : "invisible opacity-0",
+            props.open ? "visible opacity-100" : "invisible opacity-0",
           )}
         >
           coresvc
         </h1>
         {/* TODO: optimize text wrapping while animating */}
         <Menu
-          className={twJoin(
-            props.open ? "" : "overflow-hidden text-nowrap",
-          )}
+          className={twJoin(props.open ? "" : "overflow-hidden text-nowrap")}
           currentPath={props.url.pathname}
         />
       </div>

@@ -28,19 +28,15 @@ export default define.page(async (ctx) => {
     eq(ConnectedServicesTable.id, ctx.params.id),
   );
 
-  const connectedServiceResponse = await db.select().from(
-    ConnectedServicesTable,
-  ).where(connectedServiceSqlCondition);
+  const connectedServiceResponse = await db
+    .select()
+    .from(ConnectedServicesTable)
+    .where(connectedServiceSqlCondition);
 
   if (connectedServiceResponse.length === 0) {
     return (
-      <MessageBlock
-        title="Edit Connected Service"
-        backUrl="/connected-services"
-      >
-        <p>
-          Connected service with id {ctx.params.id} not found
-        </p>
+      <MessageBlock title="Edit Connected Service" backUrl="/connected-services">
+        <p>Connected service with id {ctx.params.id} not found</p>
       </MessageBlock>
     );
   }
@@ -50,9 +46,7 @@ export default define.page(async (ctx) => {
   // HANDLE POST REQUEST, IF ANY
   if (ctx.req.method === "POST") {
     const formData = await ctx.req.formData();
-    const parsedInput = EditConnectedServiceSchema.safeParse(
-      Object.fromEntries(formData),
-    );
+    const parsedInput = EditConnectedServiceSchema.safeParse(Object.fromEntries(formData));
 
     if (!parsedInput.success) {
       return new Response(parsedInput.error.message, { status: 400 });
@@ -63,10 +57,7 @@ export default define.page(async (ctx) => {
 
     if (!apiKey && !serviceLabel) {
       return (
-        <MessageBlock
-          title="Edit Connected Service"
-          backUrl="/connected-services"
-        >
+        <MessageBlock title="Edit Connected Service" backUrl="/connected-services">
           <p>No changes to make</p>
         </MessageBlock>
       );
@@ -74,17 +65,15 @@ export default define.page(async (ctx) => {
 
     if (!apiKey) {
       // update only the service label
-      await db.update(ConnectedServicesTable)
+      await db
+        .update(ConnectedServicesTable)
         .set({
           service_label: serviceLabel,
           updated_at: new Date(),
         })
         .where(connectedServiceSqlCondition);
       return (
-        <MessageBlock
-          title="Edit Connected Service"
-          backUrl="/connected-services"
-        >
+        <MessageBlock title="Edit Connected Service" backUrl="/connected-services">
           <p>Service label updated</p>
         </MessageBlock>
       );
@@ -96,13 +85,9 @@ export default define.page(async (ctx) => {
         const cfResult = await validateCfToken(apiKey);
         if (!cfResult) {
           return (
-            <MessageBlock
-              title="Edit Connected Service"
-              backUrl="/connected-services"
-            >
+            <MessageBlock title="Edit Connected Service" backUrl="/connected-services">
               <p>
-                No changes where saved:{" "}
-                <br></br>The provided API key is invalid for service type{" "}
+                No changes where saved: <br></br>The provided API key is invalid for service type{" "}
                 <span className="font-bold">{connectedService.service_type}</span>
               </p>
             </MessageBlock>
@@ -111,14 +96,14 @@ export default define.page(async (ctx) => {
         break;
       }
       default:
-        return new Response(
-          `Unknown service type: ${connectedService.service_type}`,
-          { status: 400 },
-        );
+        return new Response(`Unknown service type: ${connectedService.service_type}`, {
+          status: 400,
+        });
     }
 
     // Update the service
-    await db.update(ConnectedServicesTable)
+    await db
+      .update(ConnectedServicesTable)
       .set({
         api_key: apiKey,
         service_label: serviceLabel,
@@ -127,15 +112,11 @@ export default define.page(async (ctx) => {
       .where(connectedServiceSqlCondition);
 
     return (
-      <MessageBlock
-        title="Edit Connected Service"
-        backUrl="/connected-services"
-      >
+      <MessageBlock title="Edit Connected Service" backUrl="/connected-services">
         <p>
-          Connected service <span className="font-bold">{serviceLabel}</span> (Type:
-          {" "}
-          <span className="font-bold">{connectedService.service_type}</span>) has
-          been successfully updated.
+          Connected service <span className="font-bold">{serviceLabel}</span> (Type:{" "}
+          <span className="font-bold">{connectedService.service_type}</span>) has been successfully
+          updated.
         </p>
       </MessageBlock>
     );
@@ -149,10 +130,7 @@ export default define.page(async (ctx) => {
         actionsSlotLeft={<NavButton href="/connected-services">Back</NavButton>}
       />
 
-      <form
-        method="POST"
-        className="flex flex-col gap-6 max-w-md"
-      >
+      <form method="POST" className="flex flex-col gap-6 max-w-md">
         <FormFieldWithLabel label="Service Type" forId="service_type">
           <input
             type="text"
@@ -161,15 +139,10 @@ export default define.page(async (ctx) => {
             disabled
             className="disabled:bg-gray-100 disabled:cursor-not-allowed"
           />
-          <span className="text-sm text-gray-500 pl-1">
-            (service type cannot be changed)
-          </span>
+          <span className="text-sm text-gray-500 pl-1">(service type cannot be changed)</span>
         </FormFieldWithLabel>
 
-        <FormFieldWithLabel
-          label="Service Label"
-          forId="service_label"
-        >
+        <FormFieldWithLabel label="Service Label" forId="service_label">
           <span className="text-sm text-gray-500 pl-1">
             (a custom label to identify the service for yourself)
           </span>
@@ -192,7 +165,9 @@ export default define.page(async (ctx) => {
           />
         </FormFieldWithLabel>
 
-        <button type="submit" className="primary-btn">Save Changes</button>
+        <button type="submit" className="primary-btn">
+          Save Changes
+        </button>
       </form>
     </Card>
   );

@@ -34,13 +34,7 @@ export function InitPasswordOption() {
       </div>
 
       {initPasswordOptions === "custom_password" && (
-        <input
-          type="password"
-          name="password"
-          id="password"
-          placeholder="Password"
-          required
-        />
+        <input type="password" name="password" id="password" placeholder="Password" required />
       )}
 
       {initPasswordOptions === "generate_password" && (

@@ -29,70 +29,27 @@ and the Cloudflare Vite plugin v2. Worker settings live in `cloudflare.config.ts
    secrets and intercepted outbound HTTP. `bun run type-check` checks TS.
    `bunx cf deploy --prebuilt --dry-run` verifies the generated Worker and assets.
    Run `bun run cf-typegen` to refresh generated binding types.
-   Workers Builds uses root /, build command `bun run build` and deploy command
-   `bunx cf deploy --prebuilt`. The build script generates CSS and client controls
-   before invoking `cf build`. Keep runtime secrets out of build variables.
+   Run `bun run check` for the full check.
 4. Database helpers are `bun run db-studio-dev`, `bun run db-studio-prod`,
    `bun run db-push-dev` and `bun run db-push-prod`. The prod helpers use
    LOCAL_DRIZZLE_STUDIO_DB_URL and LOCAL_DRIZZLE_STUDIO_DB_AUTH via Varlock.
    Push changes schema. Neither push is part of this migration.
 
-## Operator runbook (manual, after approval)
+## Manual deployment
 
-1. Record the current Deno deployment/version and each caller's base URL.
-   The verified login is https://coresvc.bjesuiter.deno.net/login. Its form
-   uses email, password and Login with the password visibility control.
-   The Deno-owned hostname cannot be repointed through your zone.
-   Confirm the intended custom hostname (core.bjesuiter.de),
-   Cloudflare account and active zone. Export existing DNS records, TTLs,
-   proxy status, routing rules and Deno domain mapping. Lower applicable TTLs
-   a day ahead. Keep Deno running throughout the rollback window.
-2. Take a Turso restore point/export and check that recovery is available.
-   Use the **same** production database, token with read/write privileges,
-   and root identity. No schema push, seed or data copy. Users, salted hashes,
-   sessions, connected services including Cloudflare keys, and DDNS profiles
-   including credentials and last-used timestamps stay in Turso. Keep the
-   web libSQL client, snake_case, BLOB and ISO mappings. A different hostname
-   requires signing in again because session_token is host-only.
-3. KV audit found one unused helper opening Deno KV and writing the latest
-   request under ["ddns","update",host,"latest"]. The only call was commented
-   out. No reads or live session/user dependency. No KV binding or import.
-   Historical keys were not inspected. Export them separately from Deno before
-   retirement if needed for retention.
-4. Use `bunx cf auth login` and `bunx cf auth whoami`. Confirm that
-   coresvc is available or belongs to this service. In Workers & Pages create
-   a placeholder Worker named coresvc without custom domains, disable workers.dev
-   and preview URLs, then add these encrypted secrets under Settings →
-   Variables and Secrets and deploy the settings. Keep STAGE=workers as
-   configured. Do not upload profile files or Drizzle Studio credentials.
+Use `bunx cf auth login` and `bunx cf auth whoami`. Select the bjesuiter
+account via CLOUDFLARE_ACCOUNT_ID. Run `bun run check`, then `bun run deploy`
+to publish coresvc at https://core.bjesuiter.de. No schema push is needed.
+The Worker uses the existing Turso database. Keep CORE_DATABASE_URL,
+TURSO_AUTH_TOKEN and CORE_ROOT_USER_EMAIL configured as Worker secrets.
+The email protects the root account against deletion. CORE_ROOT_USER_LABEL
+and CORE_ROOT_USER_PASSWORD are only used by the local bootstrap route.
+The current Worker configuration still declares both secrets.
 
-   - CORE_DATABASE_URL
-   - TURSO_AUTH_TOKEN
-   - CORE_ROOT_USER_EMAIL
-   - CORE_ROOT_USER_LABEL
-   - CORE_ROOT_USER_PASSWORD
-
-   DDNS uses per-service tokens in Turso. The legacy authenticated SDK demo
-   /dev/cf optionally uses CLOUDFLARE_DDNS_API_TOKEN. WORKER_VERSION is optional
-   display metadata. The bootstrap route /utils/register-root is disabled outside local development. Restrict /dev/* as appropriate.
-5. Run the tests, type check and dry run above. After approval run
-   `bun run deploy` in the verified account. This attaches core.bjesuiter.de.
-   To rehearse first, repeat under a distinct Worker name and domain with an isolated
-   database, disposable DNS zone and test credentials. Confirm login/logout,
-   navigation, service forms and a disposable DDNS update there.
-6. Verify core.bjesuiter.de in Workers & Pages → coresvc → Settings → Domains & Routes. Resolve conflicting DNS records
-   only during the approved window after recording them. Wait for active TLS.
-   Bypass caches for dynamic pages and APIs. Do not challenge DDNS clients or
-   strip Authorization, query strings or User-Agent. Verify GET /login and
-   /styles.css, unauthenticated /home → 303 /login, and logs for errors.
-   Change Deno-host callers individually to the new HTTPS origin. Retain the
-   path, method, profile ID, Basic auth and exact configured User-Agent.
-   Watch 4xx/5xx, login failures and the next scheduled DNS updates.
-7. Roll back by switching direct callers back to the recorded Deno origin,
-   removing the Worker custom domain and restoring previous DNS, proxy and
-   Deno mapping. Verify TLS, login and caller results again. Both versions use
-   the same schema. Avoid restoring an old database over new writes. DNS
-   record changes made by callers require separate reversal if incorrect.
+Keep the previous Deno endpoint available until all DDNS clients are verified.
+For rollback, point migrated clients back to https://coresvc.bjesuiter.deno.net
+with the same path and credentials. Both deployments share Turso. No KV
+migration is needed. Changing hosts requires signing in again.
 
 ## DDNS contract and verification limits
 

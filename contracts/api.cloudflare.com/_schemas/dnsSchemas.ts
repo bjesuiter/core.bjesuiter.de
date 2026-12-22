@@ -29,7 +29,7 @@ const cfDNSRecordTypeSettings = v.object({
   ipv6_only: v.exactOptional(v.boolean()),
 });
 
-export const cfDNSRecordResponseCommon = v.object({
+const cfDNSRecordResponseCommon = v.object({
   id: v.pipe(v.string(), v.length(32)),
   proxiable: v.boolean(),
   created_on: v.date(),
@@ -41,320 +41,335 @@ export const cfDNSRecordResponseCommon = v.object({
 
 const cfDNSRecordTypeCommon = v.object({
   name: v.pipe(v.string(), v.minLength(1), v.maxLength(255)),
-  ttl: v.union([
-    v.pipe(v.number(), v.minValue(60), v.maxValue(86400)),
-    v.literal(1),
-  ]),
+  ttl: v.union([v.pipe(v.number(), v.minValue(60), v.maxValue(86400)), v.literal(1)]),
   comment: v.exactOptional(v.string()),
   proxied: v.exactOptional(v.boolean()),
   tags: v.exactOptional(v.array(v.string())),
 });
 
-export const cfARecord = v.object({
+const cfARecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("A"),
   content: v.exactOptional(v.pipe(v.string(), v.ipv4())),
   settings: v.exactOptional(cfDNSRecordTypeSettings),
 });
 
-export const cfAAAARecord = v.object({
+const cfAAAARecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("AAAA"),
   content: v.exactOptional(v.pipe(v.string(), v.ipv6())),
   settings: v.exactOptional(cfDNSRecordTypeSettings),
 });
 
-export const cfCNAMERecord = v.object({
+const cfCNAMERecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("CNAME"),
   content: v.exactOptional(v.pipe(v.string())),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-    flatten_cname: v.exactOptional(v.boolean()),
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+      flatten_cname: v.exactOptional(v.boolean()),
+    }),
+  ),
 });
 
-export const cfMXRecord = v.object({
+const cfMXRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("MX"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
   priority: v.exactOptional(v.number()),
 });
 
-export const cfNSRecord = v.object({
+const cfNSRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("NS"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
 });
 
-export const cfPTRRecord = v.object({
+const cfPTRRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("PTR"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
 });
 
-export const cfOpenPGPKEYRecord = v.object({
+const cfOpenPGPKEYRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("OPENPGPKEY"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
 });
 
-export const cfTXTRecord = v.object({
+const cfTXTRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("TXT"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
 });
 
-export const cfCAARecord = v.object({
+const cfCAARecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("CAA"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
-  data: v.exactOptional(v.object({
-    flags: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
-    tag: v.exactOptional(v.string()),
-    value: v.exactOptional(v.string()),
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
+  data: v.exactOptional(
+    v.object({
+      flags: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
+      tag: v.exactOptional(v.string()),
+      value: v.exactOptional(v.string()),
+    }),
+  ),
 });
 
-export const cfCERTRecord = v.object({
+const cfCERTRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("CERT"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
-  data: v.exactOptional(v.object({
-    algorithm: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(255)),
-    ),
-    certificate: v.exactOptional(v.string()),
-    key_tag: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(65535)),
-    ),
-    type: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(65535))),
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
+  data: v.exactOptional(
+    v.object({
+      algorithm: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
+      certificate: v.exactOptional(v.string()),
+      key_tag: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(65535))),
+      type: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(65535))),
+    }),
+  ),
 });
 
-export const cfDNSKEYRecord = v.object({
+const cfDNSKEYRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("DNSKEY"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
-  data: v.exactOptional(v.object({
-    flags: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(65535)),
-    ),
-    protocol: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(255)),
-    ),
-    algorithm: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(255)),
-    ),
-    public_key: v.exactOptional(v.string()),
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
+  data: v.exactOptional(
+    v.object({
+      flags: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(65535))),
+      protocol: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
+      algorithm: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
+      public_key: v.exactOptional(v.string()),
+    }),
+  ),
 });
 
-export const cfDSRecord = v.object({
+const cfDSRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("DS"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
-  data: v.exactOptional(v.object({
-    key_tag: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(65535)),
-    ),
-    algorithm: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(255)),
-    ),
-    digest_type: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(255)),
-    ),
-    digest: v.exactOptional(v.string()),
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
+  data: v.exactOptional(
+    v.object({
+      key_tag: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(65535))),
+      algorithm: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
+      digest_type: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
+      digest: v.exactOptional(v.string()),
+    }),
+  ),
 });
 
-export const cfHTTPSRecord = v.object({
+const cfHTTPSRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("HTTPS"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
-  data: v.exactOptional(v.object({
-    priority: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(65535)),
-    ),
-    target: v.exactOptional(v.string()),
-    value: v.exactOptional(v.string()),
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
+  data: v.exactOptional(
+    v.object({
+      priority: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(65535))),
+      target: v.exactOptional(v.string()),
+      value: v.exactOptional(v.string()),
+    }),
+  ),
 });
 
 // data truncated - missing params
-export const cfLOCRecord = v.object({
+const cfLOCRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("LOC"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
-  data: v.exactOptional(v.looseObject({
-    size: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(90000000)),
-    ),
-    precision_horz: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(90000000)),
-    ),
-    precision_vert: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(90000000)),
-    ),
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
+  data: v.exactOptional(
+    v.looseObject({
+      size: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(90000000))),
+      precision_horz: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(90000000))),
+      precision_vert: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(90000000))),
+    }),
+  ),
 });
 
-export const cfNAPTRRecord = v.object({
+const cfNAPTRRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("NAPTR"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
-  data: v.exactOptional(v.object({
-    order: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(65535)),
-    ),
-    preference: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(65535)),
-    ),
-    flags: v.exactOptional(v.string()),
-    service: v.exactOptional(v.string()),
-    regexp: v.exactOptional(v.string()),
-    replacement: v.exactOptional(v.string()),
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
+  data: v.exactOptional(
+    v.object({
+      order: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(65535))),
+      preference: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(65535))),
+      flags: v.exactOptional(v.string()),
+      service: v.exactOptional(v.string()),
+      regexp: v.exactOptional(v.string()),
+      replacement: v.exactOptional(v.string()),
+    }),
+  ),
 });
 
-export const cfSMIMEARecord = v.object({
+const cfSMIMEARecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("SMIMEA"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
-  data: v.exactOptional(v.object({
-    usage: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
-    selector: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(255)),
-    ),
-    matching_type: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(255)),
-    ),
-    certificate: v.exactOptional(v.string()),
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
+  data: v.exactOptional(
+    v.object({
+      usage: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
+      selector: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
+      matching_type: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
+      certificate: v.exactOptional(v.string()),
+    }),
+  ),
 });
 
-export const cfSRVRecord = v.object({
+const cfSRVRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("SRV"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
-  data: v.exactOptional(v.object({
-    priority: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(65535)),
-    ),
-    weight: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(65535)),
-    ),
-    port: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(65535))),
-    target: v.exactOptional(v.string()),
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
+  data: v.exactOptional(
+    v.object({
+      priority: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(65535))),
+      weight: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(65535))),
+      port: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(65535))),
+      target: v.exactOptional(v.string()),
+    }),
+  ),
 });
 
-export const cfSSHFPRecord = v.object({
+const cfSSHFPRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("SSHFP"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
-  data: v.exactOptional(v.object({
-    algorithm: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(255)),
-    ),
-    type: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
-    fingerprint: v.exactOptional(v.string()),
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
+  data: v.exactOptional(
+    v.object({
+      algorithm: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
+      type: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
+      fingerprint: v.exactOptional(v.string()),
+    }),
+  ),
 });
 
-export const cfSVCBRecord = v.object({
+const cfSVCBRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("SVCB"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
-  data: v.exactOptional(v.object({
-    priority: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(65535)),
-    ),
-    target: v.exactOptional(v.string()),
-    value: v.exactOptional(v.string()),
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
+  data: v.exactOptional(
+    v.object({
+      priority: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(65535))),
+      target: v.exactOptional(v.string()),
+      value: v.exactOptional(v.string()),
+    }),
+  ),
 });
 
-export const cfTLSARecord = v.object({
+const cfTLSARecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("TLSA"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
-  data: v.exactOptional(v.object({
-    usage: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
-    selector: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(255)),
-    ),
-    matching_type: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(255)),
-    ),
-    certificate: v.exactOptional(v.string()),
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
+  data: v.exactOptional(
+    v.object({
+      usage: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
+      selector: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
+      matching_type: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(255))),
+      certificate: v.exactOptional(v.string()),
+    }),
+  ),
 });
 
-export const cfURIRecord = v.object({
+const cfURIRecord = v.object({
   ...cfDNSRecordTypeCommon.entries,
   type: v.literal("URI"),
   content: v.exactOptional(v.string()),
-  settings: v.exactOptional(v.object({
-    ...cfDNSRecordTypeSettings.entries,
-  })),
-  data: v.exactOptional(v.object({
-    weight: v.exactOptional(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(65535)),
-    ),
-    target: v.exactOptional(v.string()),
-  })),
+  settings: v.exactOptional(
+    v.object({
+      ...cfDNSRecordTypeSettings.entries,
+    }),
+  ),
+  data: v.exactOptional(
+    v.object({
+      weight: v.exactOptional(v.pipe(v.number(), v.minValue(0), v.maxValue(65535))),
+      target: v.exactOptional(v.string()),
+    }),
+  ),
 });
 
 export const cfRecordResponse = v.union([

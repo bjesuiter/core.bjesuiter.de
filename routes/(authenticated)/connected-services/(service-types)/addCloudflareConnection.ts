@@ -1,9 +1,6 @@
 import { validateCloudflareApiKey } from "@/lib/cloudflare/cf_api_client.ts";
 import { db } from "@/lib/db/index.ts";
-import {
-  DbExecutionErrors,
-  dbSafeExecute,
-} from "@/lib/db/neverthrow/helpers.ts";
+import { DbExecutionErrors, dbSafeExecute } from "@/lib/db/neverthrow/helpers.ts";
 import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.table.ts";
 
 /**
@@ -13,11 +10,7 @@ import { ConnectedServicesTable } from "@/lib/db/schemas/connected_services.tabl
  *
  * @deprecated use addCfConnection instead (uses ts-rest client instead of big cf client)
  */
-export async function addCloudflareConnection(
-  api_key: string,
-  owned_by: string,
-  label: string,
-) {
+export async function addCloudflareConnection(api_key: string, owned_by: string, label: string) {
   if (!api_key) {
     return new Response("API Key is required", { status: 400 });
   }
@@ -39,8 +32,7 @@ export async function addCloudflareConnection(
   };
 
   const dbResult = await dbSafeExecute(
-    db.insert(ConnectedServicesTable).values(newConnectedService)
-      .execute(),
+    db.insert(ConnectedServicesTable).values(newConnectedService).execute(),
   );
 
   const response = dbResult.match(
@@ -58,7 +50,7 @@ export async function addCloudflareConnection(
             status: 400,
           });
         case DbExecutionErrors.ErrorWithMessage:
-          console.error(error.innerError);
+          console.error("Failed to add connection", "[redacted]");
           return new Response(error.innerError.message, { status: 400 });
       }
     },

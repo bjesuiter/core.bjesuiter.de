@@ -9,6 +9,11 @@ export default defineConfig(({ mode }) => ({
     domains: ["core.bjesuiter.de"],
     workersDev: false,
     previewUrls: false,
+    observability: {
+      redactQueryString: true,
+      // Request paths can contain emails, session IDs and DDNS identifiers.
+      logs: { enabled: true, invocationLogs: false },
+    },
     env: {
       STAGE: bindings.text(mode === "development" ? "local" : "workers"),
       CORE_DATABASE_URL: bindings.secret(),

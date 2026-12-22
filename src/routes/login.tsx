@@ -41,8 +41,7 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
   server: {
     handlers: {
-      POST: ({ request, params }) =>
-        serve(handler.POST, request, params, false),
+      POST: ({ request, params }) => serve(handler.POST, request, params, false),
     },
   },
 });

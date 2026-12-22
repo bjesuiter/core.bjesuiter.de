@@ -5,7 +5,7 @@
  * return redirectTo("/login");
  * ```
  */
-export function redirectTo(relativePath: string) {
+function redirectTo(relativePath: string) {
   const headers = new Headers();
   headers.set("location", relativePath);
   return new Response(null, {

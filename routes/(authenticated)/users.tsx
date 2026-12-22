@@ -18,9 +18,12 @@ import { define } from "@/lib/page.ts";
 
 export default define.page(async (_ctx) => {
   // TODO: Add pagination controls on the frontend
-  const users = await db.select().from(UsersTable).orderBy(
-    asc(UsersTable.email),
-  ).limit(100).offset(0);
+  const users = await db
+    .select()
+    .from(UsersTable)
+    .orderBy(asc(UsersTable.email))
+    .limit(100)
+    .offset(0);
 
   return (
     <div className="flex flex-col gap-4">
@@ -46,9 +49,7 @@ export default define.page(async (_ctx) => {
               <td className="border border-gray-300 px-2 py-1">{user.label}</td>
               <td className="border border-gray-300 px-2 py-2 flex gap-2">
                 <NavButton href={`/users/${user.email}/edit`}>Edit</NavButton>
-                <NavButton href={`/users/${user.email}/delete`}>
-                  Delete
-                </NavButton>
+                <NavButton href={`/users/${user.email}/delete`}>Delete</NavButton>
               </td>
             </tr>
           ))}
