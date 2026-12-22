@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_admin/ddns-profiles/")({
 });
 function Page() {
   const { data } = useSuspenseQuery(options(Route.useLoaderDeps().page));
-  const { profiles, page, itemsPerPage } = data;
+  const { profiles, page, pageCount } = data;
   return (
     <div className="flex flex-col gap-4">
       <Toolbar
@@ -105,7 +105,7 @@ function Page() {
           ))}
         </tbody>
       </table>
-      <Pagination to="/ddns-profiles" page={page} hasNext={profiles.length >= itemsPerPage} />
+      <Pagination to="/ddns-profiles" page={page} pageCount={pageCount} />
 
       {profiles.length === 0 && (
         <p className="text-gray-500 italic">No DDNS profiles yet. Create one to get started!</p>

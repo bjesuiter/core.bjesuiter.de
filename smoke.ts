@@ -505,6 +505,29 @@ const tests: Record<string, (logins: Logins) => Promise<void>> = {
     await redirected("/home", "/login", { headers: leaving });
   },
 
+  async pagination({ asBob }) {
+    const add = (count: number) => {
+      for (let i = 0; i < count; i++)
+        db.prepare(
+          "INSERT INTO connected_services SELECT ?, owned_by, created_at, updated_at, service_type, 'Filler', api_key FROM connected_services WHERE id = ?",
+        ).run(crypto.randomUUID(), bobService);
+    };
+    // React separates adjacent text with comments.
+    const page = async (query = "") =>
+      (await request(`/connected-services${query}`, { headers: asBob })).text.replaceAll(
+        "<!-- -->",
+        "",
+      );
+    add(99);
+    assert.doesNotMatch(await page(), /Next Page/);
+    add(1);
+    assert.match(await page(), /Page 1 of 2/);
+    const last = await page("?page=1");
+    assert.match(last, /Page 2 of 2/);
+    assert.match(last, /<a[^>]*aria-disabled="true"[^>]*>Next Page/);
+    db.exec("DELETE FROM connected_services WHERE service_label = 'Filler'");
+  },
+
   async "connected services"({ asAlice, asBob }) {
     const add = (api_key: string) => ({
       service_type: "cloudflare",

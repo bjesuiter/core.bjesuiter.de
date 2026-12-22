@@ -37,7 +37,7 @@ export const Route = createFileRoute("/_admin/users/")({
 });
 function Page() {
   const { data } = useSuspenseQuery(options(Route.useLoaderDeps().page));
-  const { users, page, itemsPerPage, canAdd } = data;
+  const { users, page, pageCount, canAdd } = data;
   return (
     <div className="flex flex-col gap-4">
       <Toolbar
@@ -72,7 +72,7 @@ function Page() {
           ))}
         </tbody>
       </table>
-      <Pagination to="/users" page={page} hasNext={users.length >= itemsPerPage} />
+      <Pagination to="/users" page={page} pageCount={pageCount} />
     </div>
   );
 }

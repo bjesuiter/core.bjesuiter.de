@@ -45,14 +45,12 @@ export const Route = createFileRoute("/_admin/sessions/")({
 });
 function Page() {
   const { data } = useSuspenseQuery(options(Route.useLoaderDeps().page));
-  const { page, sessions, itemsPerPage, currentSession } = data;
+  const { page, sessions, pageCount, currentSession } = data;
   return (
     <div className="flex flex-col gap-6">
       <Toolbar
         title="Sessions"
-        actionsSlotRight={
-          <Pagination to="/sessions" page={page} hasNext={sessions.length >= itemsPerPage} />
-        }
+        actionsSlotRight={<Pagination to="/sessions" page={page} pageCount={pageCount} />}
       />
 
       {/* Sessions Table */}

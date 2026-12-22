@@ -41,7 +41,7 @@ export const Route = createFileRoute("/_admin/connected-services/")({
 });
 function Page() {
   const { data } = useSuspenseQuery(options(Route.useLoaderDeps().page));
-  const { services, page, itemsPerPage } = data;
+  const { services, page, pageCount } = data;
   return (
     <>
       <Toolbar
@@ -77,7 +77,7 @@ function Page() {
           ))}
         </tbody>
       </table>
-      <Pagination to="/connected-services" page={page} hasNext={services.length >= itemsPerPage} />
+      <Pagination to="/connected-services" page={page} pageCount={pageCount} />
     </>
   );
 }
