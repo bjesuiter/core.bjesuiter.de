@@ -20,6 +20,7 @@ export default define.page((ctx) => {
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>{title}</title>
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="stylesheet" href="/styles.css" />
         {/* @bjesuiter: Full import of WebAwesome components and styles */}
         {
