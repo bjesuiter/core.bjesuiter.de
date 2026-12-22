@@ -1,3 +1,4 @@
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { DeleteButton } from "@/components/DeleteButton";
 import { NavButton } from "@/components/NavButton.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
@@ -7,20 +8,37 @@ import { load } from "@/src/server/ddns-profiles.server";
 import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/src/auth";
 import { pageNumber } from "@/src/pagination";
+import { load as deleteItem } from "@/src/server/ddns-profiles.$id.delete.server";
+import { getRequest } from "@tanstack/react-start/server";
+import z from "zod/v4";
+const remove = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.string().min(1))
+  .handler(async ({ context, data }) => {
+    const result = await deleteItem({ context, params: { id: data }, request: getRequest() });
+    return result.view === "deleted" ? "Deleted" : "Not found";
+  });
 const getData = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .validator(pageNumber)
   .handler(({ context, data }) => load(context.user, data));
+const options = (page: number) =>
+  queryOptions({
+    queryKey: ["admin", "ddns-profiles", page],
+    queryFn: () => getData({ data: page }),
+  });
 export const Route = createFileRoute("/_admin/ddns-profiles/")({
   validateSearch: (search) => ({
     page: search.page === undefined ? undefined : pageNumber(search.page),
   }),
   loaderDeps: ({ search }) => ({ page: search.page ?? 0 }),
-  loader: ({ deps }) => getData({ data: deps.page }),
+  loader: async ({ context, deps }) => {
+    await context.queryClient.fetchQuery(options(deps.page));
+  },
   component: Page,
 });
 function Page() {
-  const data = Route.useLoaderData();
+  const { data } = useSuspenseQuery(options(Route.useLoaderDeps().page));
   const { profiles } = data;
   return (
     <div className="flex flex-col gap-4">
@@ -80,7 +98,7 @@ function Page() {
               <td className="px-2 py-2 flex gap-2 flex-wrap">
                 <NavButton href={`/ddns-profiles/${profile.id}/edit`}>Edit</NavButton>
                 <NavButton href={`/ddns-profiles/${profile.id}/duplicate`}>Duplicate</NavButton>
-                <DeleteButton action={`/ddns-profiles/${profile.id}/delete`} />
+                <DeleteButton resource="ddns-profiles" id={profile.id} remove={remove} />
               </td>
             </tr>
           ))}

@@ -4,19 +4,42 @@ import { FormFieldWithLabel } from "@/components/FormFieldWithLabel.tsx";
 import { NavButton } from "@/components/NavButton.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
 import { createFileRoute } from "@tanstack/react-router";
-import { documentData } from "@/src/document";
+
 import { load } from "@/src/server/users.$email.edit.server";
+import { createServerFn } from "@tanstack/react-start";
+import { requireUser } from "@/src/auth";
+import { runForm } from "@/src/server/request.server";
+import z from "zod/v4";
+import { readView, useAdminForm } from "@/src/form";
+const read = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .validator(z.string())
+  .handler(({ context, data }) => runForm(load, context, { email: data }));
+const save = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.instanceof(FormData))
+  .handler(({ context, data }) =>
+    runForm(load, context, { email: z.string().parse(data.get("_target")) }, data),
+  );
 export const Route = createFileRoute("/_admin/users/$email/edit")({
   server: {
     handlers: {
       ANY: (event) => handleForm(event, load),
     },
   },
-  loader: ({ serverContext, location }) => documentData(serverContext, location.href),
+  remountDeps: ({ params }) => params,
+  loader: async ({ serverContext, params }) => {
+    if (serverContext) return serverContext.data;
+    return readView(read({ data: params.email }));
+  },
   component: Page,
 });
 function Page() {
-  const data = Route.useLoaderData();
+  const { data, onSubmit, pending, alert } = useAdminForm(
+    Route.useLoaderData(),
+    save,
+    Route.useParams().email,
+  );
   switch (data.view) {
     case "missing": {
       return <p>User not found!</p>;
@@ -39,7 +62,8 @@ function Page() {
             }
           />
 
-          <form method="post" className="flex flex-col gap-6 max-w-md mt-6">
+          <form onSubmit={onSubmit} method="post" className="flex flex-col gap-6 max-w-md mt-6">
+            {alert}
             {data.error && (
               <p role="alert" className="text-red-600">
                 {data.error}
@@ -61,7 +85,7 @@ function Page() {
             <FormFieldWithLabel label="Display Name" forId="label">
               <input type="text" id="label" name="label" defaultValue={user.label} required />
             </FormFieldWithLabel>
-            <button type="submit" className="primary-btn">
+            <button disabled={pending} type="submit" className="primary-btn">
               Save
             </button>
           </form>

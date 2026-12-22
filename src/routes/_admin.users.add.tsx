@@ -5,19 +5,34 @@ import { NavButton } from "@/components/NavButton.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
 import { InitPasswordOption } from "@/components/InitPasswordOption.tsx";
 import { createFileRoute } from "@tanstack/react-router";
-import { documentData } from "@/src/document";
+
 import { load } from "@/src/server/users.add.server";
+import { createServerFn } from "@tanstack/react-start";
+import { requireUser } from "@/src/auth";
+import { runForm } from "@/src/server/request.server";
+import z from "zod/v4";
+import { readView, useAdminForm } from "@/src/form";
+const read = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .handler(({ context }) => runForm(load, context, {}));
+const save = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.instanceof(FormData))
+  .handler(({ context, data }) => runForm(load, context, {}, data));
 export const Route = createFileRoute("/_admin/users/add")({
   server: {
     handlers: {
       ANY: (event) => handleForm(event, load),
     },
   },
-  loader: ({ serverContext, location }) => documentData(serverContext, location.href),
+  loader: async ({ serverContext }) => {
+    if (serverContext) return serverContext.data;
+    return readView(read());
+  },
   component: Page,
 });
 function Page() {
-  const data = Route.useLoaderData();
+  const { data, onSubmit, pending, alert, reset } = useAdminForm(Route.useLoaderData(), save, "");
   switch (data.view) {
     case "generated": {
       const { user, generatedPassword } = data;
@@ -26,7 +41,11 @@ function Page() {
           <Toolbar
             title="Add User"
             actionsSlotLeft={<NavButton href="/users">Back</NavButton>}
-            actionsSlotRight={<NavButton href="/users/add">Add Another User</NavButton>}
+            actionsSlotRight={
+              <NavButton onClick={reset} href="/users/add">
+                Add Another User
+              </NavButton>
+            }
           />
           <p>User added: {user.email}</p>
           <p>
@@ -45,7 +64,11 @@ function Page() {
           <Toolbar
             title="Add User"
             actionsSlotLeft={<NavButton href="/users">Back</NavButton>}
-            actionsSlotRight={<NavButton href="/users/add">Add Another User</NavButton>}
+            actionsSlotRight={
+              <NavButton onClick={reset} href="/users/add">
+                Add Another User
+              </NavButton>
+            }
           />
           <p>User added: {user.email}</p>
         </Card>
@@ -55,7 +78,13 @@ function Page() {
       return (
         <Card className="flex flex-col gap-4 mx-auto w-[30rem]">
           <Toolbar title="Add User" actionsSlotLeft={<NavButton href="/users">Back</NavButton>} />
-          <form className="flex flex-col gap-6 max-w-md" action="/users/add" method="POST">
+          <form
+            onSubmit={onSubmit}
+            className="flex flex-col gap-6 max-w-md"
+            action="/users/add"
+            method="POST"
+          >
+            {alert}
             <FormFieldWithLabel label="E-Mail" forId="email">
               <input
                 type="email"
@@ -82,7 +111,7 @@ function Page() {
               <InitPasswordOption />
             </FormFieldWithLabel>
 
-            <button type="submit" className="primary-btn">
+            <button disabled={pending} type="submit" className="primary-btn">
               Add User
             </button>
           </form>

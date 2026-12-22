@@ -1,15 +1,28 @@
 import { handleForm } from "@/src/server/request.server";
 import { MessageBlock } from "@/components/subassemblies/MessageBlock.tsx";
 import { createFileRoute } from "@tanstack/react-router";
-import { documentData } from "@/src/document";
+
 import { load } from "@/src/server/connected-services.$id.revalidate.server";
+import { createServerFn } from "@tanstack/react-start";
+import { requireUser } from "@/src/auth";
+import { runForm } from "@/src/server/request.server";
+import z from "zod/v4";
+import { readView } from "@/src/form";
+const read = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .validator(z.string())
+  .handler(({ context, data }) => runForm(load, context, { id: data }));
 export const Route = createFileRoute("/_admin/connected-services/$id/revalidate")({
   server: {
     handlers: {
       ANY: (event) => handleForm(event, load),
     },
   },
-  loader: ({ serverContext, location }) => documentData(serverContext, location.href),
+  remountDeps: ({ params }) => params,
+  loader: async ({ serverContext, params }) => {
+    if (serverContext) return serverContext.data;
+    return readView(read({ data: params.id }));
+  },
   component: Page,
 });
 function Page() {

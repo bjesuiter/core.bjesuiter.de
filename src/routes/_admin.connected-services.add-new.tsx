@@ -4,19 +4,34 @@ import { FormFieldWithLabel } from "@/components/FormFieldWithLabel.tsx";
 import { NavButton } from "@/components/NavButton.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
 import { createFileRoute } from "@tanstack/react-router";
-import { documentData } from "@/src/document";
+
 import { load } from "@/src/server/connected-services.add-new.server";
+import { createServerFn } from "@tanstack/react-start";
+import { requireUser } from "@/src/auth";
+import { runForm } from "@/src/server/request.server";
+import z from "zod/v4";
+import { readView, useAdminForm } from "@/src/form";
+const read = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .handler(({ context }) => runForm(load, context, {}));
+const save = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.instanceof(FormData))
+  .handler(({ context, data }) => runForm(load, context, {}, data));
 export const Route = createFileRoute("/_admin/connected-services/add-new")({
   server: {
     handlers: {
       ANY: (event) => handleForm(event, load),
     },
   },
-  loader: ({ serverContext, location }) => documentData(serverContext, location.href),
+  loader: async ({ serverContext }) => {
+    if (serverContext) return serverContext.data;
+    return readView(read());
+  },
   component: Page,
 });
 function Page() {
-  const data = Route.useLoaderData();
+  const { data, onSubmit, pending, alert } = useAdminForm(Route.useLoaderData(), save, "");
   switch (data.view) {
     case "created": {
       const { serviceType, serviceLabel } = data;
@@ -46,10 +61,12 @@ function Page() {
           />
 
           <form
+            onSubmit={onSubmit}
             action="/connected-services/add-new"
             method="POST"
             className="flex flex-col gap-6 max-w-md"
           >
+            {alert}
             <FormFieldWithLabel label="Service Type" forId="service_type">
               <select name="service_type" id="service_type" required>
                 <option value="cloudflare">Cloudflare</option>
@@ -66,7 +83,7 @@ function Page() {
               <input type="text" name="api_key" id="api_key" autoComplete="off" required />
             </FormFieldWithLabel>
 
-            <button type="submit" className="primary-btn">
+            <button disabled={pending} type="submit" className="primary-btn">
               Add Service
             </button>
           </form>

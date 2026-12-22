@@ -1,3 +1,4 @@
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { DeleteButton } from "@/components/DeleteButton";
 import { NavButton } from "@/components/NavButton.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
@@ -6,20 +7,37 @@ import { load } from "@/src/server/connected-services.server";
 import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/src/auth";
 import { pageNumber } from "@/src/pagination";
+import { load as deleteItem } from "@/src/server/connected-services.$id.delete.server";
+import { getRequest } from "@tanstack/react-start/server";
+import z from "zod/v4";
+const remove = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.string().min(1))
+  .handler(async ({ context, data }) => {
+    const result = await deleteItem({ context, params: { id: data }, request: getRequest() });
+    return result.view === "deleted" ? "Deleted" : "Not found";
+  });
 const getData = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .validator(pageNumber)
   .handler(({ context, data }) => load(context.user, data));
+const options = (page: number) =>
+  queryOptions({
+    queryKey: ["admin", "connected-services", page],
+    queryFn: () => getData({ data: page }),
+  });
 export const Route = createFileRoute("/_admin/connected-services/")({
   validateSearch: (search) => ({
     page: search.page === undefined ? undefined : pageNumber(search.page),
   }),
   loaderDeps: ({ search }) => ({ page: search.page ?? 0 }),
-  loader: ({ deps }) => getData({ data: deps.page }),
+  loader: async ({ context, deps }) => {
+    await context.queryClient.fetchQuery(options(deps.page));
+  },
   component: Page,
 });
 function Page() {
-  const data = Route.useLoaderData();
+  const { data } = useSuspenseQuery(options(Route.useLoaderDeps().page));
   const { services } = data;
   return (
     <>
@@ -50,7 +68,7 @@ function Page() {
                 <NavButton href={`/connected-services/${service.id}/revalidate`}>
                   Revalidate
                 </NavButton>
-                <DeleteButton action={`/connected-services/${service.id}/delete`} />
+                <DeleteButton resource="connected-services" id={service.id} remove={remove} />
               </td>
             </tr>
           ))}

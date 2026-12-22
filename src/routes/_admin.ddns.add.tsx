@@ -4,19 +4,34 @@ import { FormFieldWithLabel } from "@/components/FormFieldWithLabel.tsx";
 import { NavButton } from "@/components/NavButton.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
 import { createFileRoute } from "@tanstack/react-router";
-import { documentData } from "@/src/document";
+
 import { load } from "@/src/server/ddns.add.server";
+import { createServerFn } from "@tanstack/react-start";
+import { requireUser } from "@/src/auth";
+import { runForm } from "@/src/server/request.server";
+import z from "zod/v4";
+import { readView, useAdminForm } from "@/src/form";
+const read = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .handler(({ context }) => runForm(load, context, {}));
+const save = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.instanceof(FormData))
+  .handler(({ context, data }) => runForm(load, context, {}, data));
 export const Route = createFileRoute("/_admin/ddns/add")({
   server: {
     handlers: {
       ANY: (event) => handleForm(event, load),
     },
   },
-  loader: ({ serverContext, location }) => documentData(serverContext, location.href),
+  loader: async ({ serverContext }) => {
+    if (serverContext) return serverContext.data;
+    return readView(read());
+  },
   component: Page,
 });
 function Page() {
-  const data = Route.useLoaderData();
+  const { data, onSubmit, pending, alert } = useAdminForm(Route.useLoaderData(), save, "");
   switch (data.view) {
     case "invalid": {
       const { validation } = data;
@@ -97,7 +112,13 @@ function Page() {
             <></>
           )}
 
-          <form action="/ddns/add" method="POST" className="flex flex-col gap-6 max-w-2xl">
+          <form
+            onSubmit={onSubmit}
+            action="/ddns/add"
+            method="POST"
+            className="flex flex-col gap-6 max-w-2xl"
+          >
+            {alert}
             <FormFieldWithLabel label="Profile Name" forId="profile_name">
               <span className="text-sm text-gray-500 pl-1">
                 (e.g., "Home Network", "Office DDNS")
@@ -156,7 +177,11 @@ function Page() {
               />
             </FormFieldWithLabel>
 
-            <button type="submit" className="primary-btn" disabled={connectedServices.length === 0}>
+            <button
+              type="submit"
+              className="primary-btn"
+              disabled={pending || connectedServices.length === 0}
+            >
               Create DDNS Profile
             </button>
           </form>

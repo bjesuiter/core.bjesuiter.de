@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 
-export function NavButton(props: { href: string; children: string }) {
+export function NavButton(props: { href: string; children: string; onClick?: () => void }) {
   return (
-    <Link className="primary-btn" reloadDocument to={props.href}>
+    <Link onClick={props.onClick} className="primary-btn" to={props.href}>
       {props.children}
     </Link>
   );

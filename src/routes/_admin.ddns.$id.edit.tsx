@@ -5,19 +5,42 @@ import { NavButton } from "@/components/NavButton.tsx";
 import { MessageBlock } from "@/components/subassemblies/MessageBlock.tsx";
 import { Toolbar } from "@/components/Toolbar.tsx";
 import { createFileRoute } from "@tanstack/react-router";
-import { documentData } from "@/src/document";
+
 import { load } from "@/src/server/ddns.$id.edit.server";
+import { createServerFn } from "@tanstack/react-start";
+import { requireUser } from "@/src/auth";
+import { runForm } from "@/src/server/request.server";
+import z from "zod/v4";
+import { readView, useAdminForm } from "@/src/form";
+const read = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .validator(z.string())
+  .handler(({ context, data }) => runForm(load, context, { id: data }));
+const save = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.instanceof(FormData))
+  .handler(({ context, data }) =>
+    runForm(load, context, { id: z.string().parse(data.get("_target")) }, data),
+  );
 export const Route = createFileRoute("/_admin/ddns/$id/edit")({
   server: {
     handlers: {
       ANY: (event) => handleForm(event, load),
     },
   },
-  loader: ({ serverContext, location }) => documentData(serverContext, location.href),
+  remountDeps: ({ params }) => params,
+  loader: async ({ serverContext, params }) => {
+    if (serverContext) return serverContext.data;
+    return readView(read({ data: params.id }));
+  },
   component: Page,
 });
 function Page() {
-  const data = Route.useLoaderData();
+  const { data, onSubmit, pending, alert } = useAdminForm(
+    Route.useLoaderData(),
+    save,
+    Route.useParams().id,
+  );
   switch (data.view) {
     case "missing": {
       const { params } = data;
@@ -85,7 +108,8 @@ function Page() {
             </div>
           </div>
 
-          <form method="POST" className="flex flex-col gap-6 max-w-2xl">
+          <form onSubmit={onSubmit} method="POST" className="flex flex-col gap-6 max-w-2xl">
+            {alert}
             <FormFieldWithLabel label="Profile Name" forId="profile_name">
               <span className="text-sm text-gray-500 pl-1">
                 (e.g., "Home Network", "Office DDNS")
@@ -145,7 +169,7 @@ function Page() {
               />
             </FormFieldWithLabel>
 
-            <button type="submit" className="primary-btn">
+            <button disabled={pending} type="submit" className="primary-btn">
               Save Changes
             </button>
           </form>

@@ -1,3 +1,4 @@
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { DeleteButton } from "@/components/DeleteButton";
 
 import { Toolbar } from "@/components/Toolbar.tsx";
@@ -7,20 +8,42 @@ import { load } from "@/src/server/sessions.server";
 import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/src/auth";
 import { pageNumber } from "@/src/pagination";
+import { load as deleteItem } from "@/src/server/sessions.$sessionId.delete.server";
+import { getRequest } from "@tanstack/react-start/server";
+import z from "zod/v4";
+const remove = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.string().min(1))
+  .handler(async ({ context, data }) => {
+    const result = await deleteItem({
+      context,
+      params: { sessionId: data },
+      request: getRequest(),
+    });
+    return result.view === "deleted"
+      ? "Deleted"
+      : result.view === "missing"
+        ? "Not found"
+        : "Cannot delete your current session.";
+  });
 const getData = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .validator(pageNumber)
   .handler(({ context, data }) => load(context.session.id, data));
+const options = (page: number) =>
+  queryOptions({ queryKey: ["admin", "sessions", page], queryFn: () => getData({ data: page }) });
 export const Route = createFileRoute("/_admin/sessions/")({
   validateSearch: (search) => ({
     page: search.page === undefined ? undefined : pageNumber(search.page),
   }),
   loaderDeps: ({ search }) => ({ page: search.page ?? 0 }),
-  loader: ({ deps }) => getData({ data: deps.page }),
+  loader: async ({ context, deps }) => {
+    await context.queryClient.fetchQuery(options(deps.page));
+  },
   component: Page,
 });
 function Page() {
-  const data = Route.useLoaderData();
+  const { data } = useSuspenseQuery(options(Route.useLoaderDeps().page));
   const { page, sessions, itemsPerPage, currentSession } = data;
   return (
     <div className="flex flex-col gap-6">
@@ -64,7 +87,7 @@ function Page() {
               <td>{session.sessionId === currentSession.id ? "Your current session" : ""}</td>
               <td className="flex gap-2 p-2">
                 {session.sessionId !== currentSession.id && (
-                  <DeleteButton action={`/sessions/${session.sessionId}/delete`} />
+                  <DeleteButton resource="sessions" id={session.sessionId} remove={remove} />
                 )}
               </td>
             </tr>
