@@ -13,7 +13,7 @@
     "db-studio-dev": "varlock run -- drizzle-kit studio --config .config/drizzle-dev.config.ts",
     "db-push-prod": "varlock run -- drizzle-kit push --config .config/drizzle-prod.config.ts",
     "db-studio-prod": "varlock run -- drizzle-kit studio --config .config/drizzle-prod.config.ts",
-    "test": "bun run build && node smoke.mjs",
+    "test": "bun run build && node smoke.ts",
     "cf-typegen": "cf workers types",
     "fmt": "oxfmt --write .",
     "fmt:check": "oxfmt --check .",

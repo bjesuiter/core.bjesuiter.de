@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from "node:sqlite";
 import { generateSQLiteDrizzleJson, generateSQLiteMigration } from "drizzle-kit/api";
-import { Miniflare, Response } from "miniflare";
+import { Miniflare, type Request, Response } from "miniflare";
 import * as services from "./lib/db/schemas/connected_services.table.ts";
 import * as profiles from "./lib/db/schemas/ddns_profiles.table.ts";
 import * as sessions from "./lib/db/schemas/sessions.table.ts";
@@ -17,46 +17,67 @@ for (const statement of await generateSQLiteMigration(
   await generateSQLiteDrizzleJson(schema, undefined, "snake_case"),
 ))
   db.exec(statement);
-assert.equal(db.prepare("PRAGMA foreign_keys").get().foreign_keys, 1);
+assert.equal(db.prepare("PRAGMA foreign_keys").get()?.foreign_keys, 1);
 
-let failSql = null;
-const decode = ({ type, value, base64 }) =>
-  type === "null"
+type Row = Record<string, SQLOutputValue>;
+type SqlValue =
+  | { type: "null" }
+  | { type: "integer" | "text"; value: string }
+  | { type: "blob"; base64: string };
+type Statement = { sql?: string; sql_id?: number; args?: SqlValue[] };
+type Condition =
+  | { type: "ok"; step: number }
+  | { type: "error"; step: number }
+  | { type: "not"; cond: Condition }
+  | { type: "and" | "or"; conds: Condition[] };
+type Batch = { steps: { condition?: Condition; stmt: Statement }[] };
+type PipelineRequest =
+  | { type: "close" }
+  | { type: "store_sql"; sql_id: number; sql: string }
+  | { type: "batch"; batch: Batch }
+  | { type: "execute"; stmt: Statement };
+type StoredSql = Map<number | undefined, string>;
+
+let failSql: RegExp | null = null;
+const decode = (input: SqlValue): SQLInputValue =>
+  input.type === "null"
     ? null
-    : type === "integer"
-      ? BigInt(value)
-      : type === "blob"
-        ? Buffer.from(base64, "base64")
-        : value;
-const encode = (value) =>
+    : input.type === "integer"
+      ? BigInt(input.value)
+      : input.type === "blob"
+        ? Buffer.from(input.base64, "base64")
+        : input.value;
+const encode = (value: SQLOutputValue): SqlValue =>
   value === null
     ? { type: "null" }
-    : typeof value === "number"
+    : typeof value === "number" || typeof value === "bigint"
       ? { type: "integer", value: String(value) }
       : value instanceof Uint8Array
         ? { type: "blob", base64: Buffer.from(value).toString("base64") }
         : { type: "text", value };
-function execute({ sql, sql_id, args = [] }, stored) {
+function execute({ sql, sql_id, args = [] }: Statement, stored: StoredSql) {
   sql ??= stored.get(sql_id);
+  assert.ok(sql);
   if (failSql?.test(sql)) throw new Error("simulated database failure");
   const statement = db.prepare(sql);
   const cols = statement.columns().map(({ name }) => ({ name }));
   statement.setReturnArrays(true);
-  const rows = statement.all(...args.map(decode)).map((row) => row.map(encode));
-  const affected_row_count = db.prepare("SELECT changes() n").get().n;
+  const rows = (statement.all(...args.map(decode)) as unknown as SQLOutputValue[][]).map((row) =>
+    row.map(encode),
+  );
+  const affected_row_count = db.prepare("SELECT changes() n").get()?.n;
   return { cols, rows, affected_row_count, last_insert_rowid: null };
 }
-function batch({ steps }, stored) {
-  const step_results = [];
-  const step_errors = [];
-  const met = (condition) => {
+function batch({ steps }: Batch, stored: StoredSql) {
+  const step_results: (ReturnType<typeof execute> | null)[] = [];
+  const step_errors: ({ message: string; code: string } | null)[] = [];
+  const met = (condition?: Condition): boolean => {
     if (!condition) return true;
     if (condition.type === "ok") return step_results[condition.step] != null;
     if (condition.type === "error") return step_errors[condition.step] != null;
     if (condition.type === "not") return !met(condition.cond);
     if (condition.type === "and") return condition.conds.every(met);
-    if (condition.type === "or") return condition.conds.some(met);
-    throw new Error(`Unsupported batch condition ${condition.type}`);
+    return condition.conds.some(met);
   };
   for (const { condition, stmt } of steps) {
     let result = null;
@@ -65,7 +86,7 @@ function batch({ steps }, stored) {
       try {
         result = execute(stmt, stored);
       } catch (e) {
-        error = { message: e.message, code: "SQLITE_ERROR" };
+        error = { message: String(e), code: "SQLITE_ERROR" };
       }
     }
     step_results.push(result);
@@ -73,30 +94,34 @@ function batch({ steps }, stored) {
   }
   return { step_results, step_errors };
 }
-function pipeline({ requests }) {
-  const stored = new Map();
+function pipeline({ requests }: { requests: PipelineRequest[] }) {
+  const stored: StoredSql = new Map();
   const results = requests.map((request) => {
     try {
       const { type } = request;
-      if (type === "close") return { type: "ok", response: { type } };
-      if (type === "store_sql") {
+      if (request.type === "close") return { type: "ok", response: { type } };
+      if (request.type === "store_sql") {
         stored.set(request.sql_id, request.sql);
         return { type: "ok", response: { type } };
       }
       const result =
-        type === "batch" ? batch(request.batch, stored) : execute(request.stmt, stored);
+        request.type === "batch" ? batch(request.batch, stored) : execute(request.stmt, stored);
       return { type: "ok", response: { type, result } };
     } catch (e) {
-      return { type: "error", error: { message: e.message, code: "SQLITE_ERROR" } };
+      return { type: "error", error: { message: String(e), code: "SQLITE_ERROR" } };
     }
   });
   return { baton: null, base_url: null, results };
 }
-const all = (sql, ...args) => db.prepare(sql).all(...args);
-const one = (sql, ...args) => db.prepare(sql).get(...args);
+const all = (sql: string, ...args: SQLInputValue[]) => db.prepare(sql).all(...args);
+function one(sql: string, ...args: SQLInputValue[]): Row {
+  const row = db.prepare(sql).get(...args);
+  assert.ok(row, sql);
+  return row;
+}
 
 // --- Fixtures ---
-const uuid = (digit) =>
+const uuid = (digit: string) =>
   `${digit.repeat(8)}-${digit.repeat(4)}-4${digit.repeat(3)}-8${digit.repeat(3)}-${digit.repeat(12)}`;
 const [alice, bob, root] = [uuid("1"), uuid("2"), uuid("3")];
 const [aliceService, bobService, aliceProfile] = [uuid("a"), uuid("b"), uuid("c")];
@@ -121,31 +146,36 @@ for (const [id, owner, label, key] of [
   db.prepare(
     "INSERT INTO connected_services (id,owned_by,created_at,updated_at,service_type,service_label,api_key) VALUES (?,?,?,?,'cloudflare',?,?)",
   ).run(id, owner, now, now, label, key);
-const record = (record_name) => ({ record_name, zone_id: "zone" });
+const record = (record_name: string) => ({ record_name, zone_id: "zone" });
 const dnsRecords = JSON.stringify([record("host.example.test")]);
 db.prepare(
   "INSERT INTO ddns_profiles (id,profile_name,dns_records,connected_service_id,ddns_username,ddns_password,last_used_at,created_at,updated_at,owned_by) VALUES (?,'Home',?,?,'user','pass',?,?,?,?)",
 ).run(aliceProfile, dnsRecords, aliceService, now, now, now, alice);
 
 // --- Cloudflare API ---
-let zone = [];
-let cloudflareCalls = [];
-async function cloudflare(req, url) {
+type DnsRecord = { name: string; type: string; content: string; [setting: string]: unknown };
+let zone: (DnsRecord & { id: string })[] = [];
+let cloudflareCalls: { method: string; token: string | null; body?: DnsRecord }[] = [];
+async function cloudflare(req: Request, url: URL) {
   const token = req.headers.get("authorization");
-  const reply = (result) => Response.json({ success: true, errors: [], messages: [], result });
+  const reply = (result: unknown) =>
+    Response.json({ success: true, errors: [], messages: [], result });
   if (url.pathname.endsWith("/user/tokens/verify")) {
     if (token === "Bearer invalid") return Response.json({ success: false }, { status: 401 });
     return reply({ id: "t", status: token === "Bearer disabled" ? "disabled" : "active" });
   }
-  const body = req.method === "GET" ? undefined : await req.json();
-  cloudflareCalls.push({ method: req.method, token, body });
   if (req.method === "GET") {
-    assert.ok(url.searchParams.get("name.exact"));
+    cloudflareCalls.push({ method: req.method, token });
+    // Cloudflare stores names in lowercase and without a trailing dot.
+    assert.match(url.searchParams.get("name.exact") ?? "", /^[a-z0-9.-]+[a-z]$/);
     // Ignore the name filter, so the Worker has to check the returned names itself.
     return reply(zone.filter(({ type }) => type === url.searchParams.get("type")));
   }
+  const body = (await req.json()) as DnsRecord;
+  cloudflareCalls.push({ method: req.method, token, body });
   if (req.method === "PATCH") {
     const existing = zone.find(({ id }) => url.pathname.endsWith(`/${id}`));
+    assert.ok(existing);
     return reply(Object.assign(existing, body));
   }
   assert.equal(req.method, "POST");
@@ -188,18 +218,27 @@ const mf = new Miniflare({
         CORE_DATABASE_URL: "libsql://db.example.test",
         TURSO_AUTH_TOKEN: "fixture",
       },
-      outboundService: async (req) => {
+      outboundService: async (req: Request) => {
         const url = new URL(req.url);
         if (url.hostname === "api.cloudflare.com") return cloudflare(req, url);
         assert.equal(url.hostname, "db.example.test");
-        return Response.json(pipeline(await req.json()));
+        return Response.json(pipeline((await req.json()) as { requests: PipelineRequest[] }));
       },
     },
   ],
 });
 
 const origin = "https://core.example.test";
-async function request(path, { status = 200, form, method, headers, body } = {}) {
+type Headers = Record<string, string>;
+type FormCase = [form: Record<string, string>, message: RegExp];
+type Options = {
+  status?: number;
+  form?: Record<string, string>;
+  method?: string;
+  headers?: Headers;
+  body?: string | Buffer;
+};
+async function request(path: string, { status = 200, form, method, headers, body }: Options = {}) {
   const res = await mf.dispatchFetch(origin + path, {
     redirect: "manual",
     method: method ?? (form || body ? "POST" : "GET"),
@@ -212,14 +251,15 @@ async function request(path, { status = 200, form, method, headers, body } = {})
     assert.match(res.headers.get("cache-control") ?? "", /no-store/, path);
   return { text, headers: res.headers };
 }
-const redirected = async (path, to, options) => {
+const redirected = async (path: string, to: string, options?: Options) => {
   const res = await request(path, { status: 303, ...options });
   assert.equal(res.headers.get("location"), to, path);
   return res;
 };
-async function login(name) {
+async function login(name: string) {
   const form = { email: `${name}@example.test`, password: "password" };
   const cookie = (await redirected("/login", "/home", { form })).headers.get("set-cookie");
+  assert.ok(cookie);
   assert.match(cookie, /session_token=/);
   assert.match(cookie, /HttpOnly/);
   assert.match(cookie, /Secure/);
@@ -237,14 +277,15 @@ const serverFns = readdirSync(clientAssets)
       ),
     ].map(([, method, id]) => ({ file, method, id })),
   );
-async function rpc({ id, method }, { form, headers, status } = {}) {
+type ServerFn = (typeof serverFns)[number];
+async function rpc({ id, method }: ServerFn, { form, headers, status }: Options = {}) {
   let body;
-  const contentType = {};
+  const contentType: Headers = {};
   if (form) {
     const data = new FormData();
     for (const [name, value] of Object.entries(form)) data.set(name, value);
     const encoded = new globalThis.Response(data);
-    contentType["content-type"] = encoded.headers.get("content-type");
+    contentType["content-type"] = encoded.headers.get("content-type") ?? "";
     body = Buffer.from(await encoded.arrayBuffer());
   }
   return request(`/_serverFn/${id}`, {
@@ -254,10 +295,16 @@ async function rpc({ id, method }, { form, headers, status } = {}) {
     headers: { origin, "x-tsr-serverFn": "true", ...contentType, ...headers },
   });
 }
-const saveFn = (route) =>
-  serverFns.find(({ file, method }) => method === "POST" && file.startsWith(`${route}-`));
+function saveFn(route: string): ServerFn {
+  const fn = serverFns.find(
+    ({ file, method }) => method === "POST" && file.startsWith(`${route}-`),
+  );
+  assert.ok(fn, route);
+  return fn;
+}
 
-const tests = {
+type Logins = Record<"asAlice" | "asBob" | "asRoot", { cookie: string }>;
+const tests: Record<string, (logins: Logins) => Promise<void>> = {
   async "anonymous requests"() {
     const page = (await request("/login")).text;
     assert.match(page, /Login to continue/);
@@ -319,10 +366,11 @@ const tests = {
       label: "x",
       init_password_option: "generate_password",
     };
-    for (const headers of [
+    const foreign: Headers[] = [
       { origin: "https://evil.example.test" },
       { "sec-fetch-site": "same-site" },
-    ]) {
+    ];
+    for (const headers of foreign) {
       await request("/users/add", { status: 403, form, headers: { ...asRoot, ...headers } });
       await rpc(saveFn("_admin.users.add"), {
         status: 403,
@@ -334,7 +382,7 @@ const tests = {
   },
 
   async "user management"({ asAlice, asBob, asRoot }) {
-    const add = (email) => ({
+    const add = (email: string) => ({
       label: "New",
       email,
       init_password_option: "custom_password",
@@ -362,7 +410,7 @@ const tests = {
     await request("/users/add", { status: 400, headers: asRoot, form: add("root@example.test") });
     assert.equal(all("SELECT id FROM users WHERE email = 'new@example.test'").length, 1);
     await login("new");
-    const remove = async (email) =>
+    const remove = async (email: string) =>
       (
         await request(`/users/${encodeURIComponent(email)}/delete`, {
           headers: asRoot,
@@ -379,19 +427,20 @@ const tests = {
     );
 
     const edit = "/users/bob%40example.test/edit";
-    const changes = (email, label = "Changed", id = bob) => ({ email, label, id });
+    const changes = (email: string, label = "Changed", id = bob) => ({ email, label, id });
     await request(edit, { status: 403, headers: asAlice, form: changes("bob@example.test") });
     await request(edit, {
       status: 409,
       headers: asBob,
       form: changes("bob@example.test", "Bad", alice),
     });
-    for (const [form, message] of [
+    const rejected: FormCase[] = [
       [changes("invalid"), /valid email/],
       [changes("bob@example.test", "   "), /display name/],
       [changes("ALICE@example.test"), /already in use/],
       [changes("root@example.test"), /reserved/],
-    ])
+    ];
+    for (const [form, message] of rejected)
       assert.match((await request(edit, { headers: asBob, form })).text, message);
     await redirected(edit, "/users", {
       headers: asBob,
@@ -424,7 +473,8 @@ const tests = {
     const id = bobSession.cookie.split("=")[1].split(".")[0];
     assert.ok(!(await request("/sessions", { headers: asAlice })).text.includes(id));
     assert.ok((await request("/sessions", { headers: asRoot })).text.includes(id));
-    const remove = (headers) => request(`/sessions/${id}/delete`, { headers, body: "test" });
+    const remove = (headers: Headers) =>
+      request(`/sessions/${id}/delete`, { headers, body: "test" });
     assert.match((await remove(asAlice)).text, /not found/);
     await request("/home", { headers: bobSession });
     assert.match((await remove(asRoot)).text, /successfully deleted/);
@@ -443,12 +493,16 @@ const tests = {
 
     const leaving = await login("bob");
     const { headers } = await redirected("/logout", "/login", { headers: leaving, body: "test" });
-    assert.match(headers.get("set-cookie"), /session_token=;.*Max-Age=0/);
+    assert.match(headers.get("set-cookie") ?? "", /session_token=;.*Max-Age=0/);
     await redirected("/home", "/login", { headers: leaving });
   },
 
   async "connected services"({ asAlice, asBob }) {
-    const add = (api_key) => ({ service_type: "cloudflare", service_label: "Added", api_key });
+    const add = (api_key: string) => ({
+      service_type: "cloudflare",
+      service_label: "Added",
+      api_key,
+    });
     for (const key of ["invalid", "disabled", ""])
       await request("/connected-services/add", { status: 400, headers: asAlice, form: add(key) });
     const added = await rpc(saveFn("_admin.connected-services.add"), {
@@ -472,7 +526,7 @@ const tests = {
       { ...one("SELECT service_label, api_key FROM connected_services WHERE id = ?", id) },
       { service_label: "Renamed", api_key: "valid-key" },
     );
-    const remove = async (service, headers) =>
+    const remove = async (service: SQLOutputValue, headers: Headers) =>
       (await request(`/connected-services/${service}/delete`, { headers, body: "test" })).text;
     assert.match(await remove(id, asBob), /not found/);
     assert.match(await remove(aliceService, asAlice), /used by/);
@@ -489,12 +543,13 @@ const tests = {
       ipv4_enabled: "on",
     };
     const { ipv4_enabled: _, ...noVersion } = valid;
-    for (const [form, message] of [
+    const rejected: FormCase[] = [
       [{ ...valid, connected_service_id: bobService }, /Connected service not found/],
       [{ ...valid, dns_records: "[{bad" }, /valid JSON/],
       [{ ...valid, dns_records: "[]" }, /at least one DNS record/],
       [noVersion, /Enable IPv4 or IPv6/],
-    ])
+    ];
+    for (const [form, message] of rejected)
       for (const action of ["add", `${aliceProfile}/edit`, `${aliceProfile}/duplicate`]) {
         const { text } = await request(`/ddns-profiles/${action}`, { headers: asAlice, form });
         assert.match(text, message, action);
@@ -532,7 +587,7 @@ const tests = {
         (await request(`/ddns-profiles/${id}/${action}`, { headers: asBob })).text,
         /not found/,
       );
-    const remove = async (profile, headers) =>
+    const remove = async (profile: SQLOutputValue, headers: Headers) =>
       (await request(`/ddns-profiles/${profile}/delete`, { headers, body: "test" })).text;
     assert.match(await remove(id, asBob), /not found/);
     for (const profile of [id, copy.id])
@@ -541,11 +596,11 @@ const tests = {
 
   async "DDNS endpoint"() {
     const authorization = `Basic ${btoa("user:pass")}`;
-    const set = (columns) => {
+    const set = (columns: Record<string, SQLInputValue>) => {
       for (const [name, value] of Object.entries(columns))
         db.prepare(`UPDATE ddns_profiles SET ${name} = ? WHERE id = ?`).run(value, aliceProfile);
     };
-    const ddns = async (query, status = 200, options = {}) => {
+    const ddns = async (query: string, status = 200, options: Options = {}) => {
       cloudflareCalls = [];
       const { headers = { authorization }, ...rest } = options;
       const res = await request(`/ddns/${aliceProfile}${query}`, { status, headers, ...rest });
@@ -554,7 +609,7 @@ const tests = {
 
     await request("/ddns/missing", { status: 404 });
     const challenge = await ddns("?ip=192.0.2.1", 401, { headers: {} });
-    assert.match(challenge.headers.get("www-authenticate"), /^Basic/);
+    assert.match(challenge.headers.get("www-authenticate") ?? "", /^Basic/);
     await ddns("?ip=192.0.2.1", 401, { headers: { authorization: `Basic ${btoa("user:no")}` } });
     set({ allowed_user_agent: "client" });
     await ddns("?ip=192.0.2.1", 403);
@@ -604,7 +659,7 @@ const tests = {
     zone.push({ id: "v6", name: "host.example.test", type: "AAAA", content: "2001:db8::1" });
     const both = await ddns("?ip=192.0.2.1&ipv6=2001:0DB8:0::1");
     assert.deepEqual(
-      both.writes.map(({ method, body }) => `${method} ${body.type} ${body.content}`).sort(),
+      both.writes.map(({ method, body }) => `${method} ${body?.type} ${body?.content}`).sort(),
       ["POST A 192.0.2.1", "POST AAAA 2001:db8::1"],
     );
     set({ ipv6_enabled: 0, dns_records: dnsRecords });
@@ -651,11 +706,11 @@ const tests = {
 try {
   for (const [name, test] of Object.entries(tests)) {
     // Each test signs in again, because some of them end sessions.
-    const [asAlice, asBob, asRoot] =
-      name === "anonymous requests"
-        ? []
-        : [await login("alice"), await login("bob"), await login("root")];
-    await test({ asAlice, asBob, asRoot });
+    await test({
+      asAlice: await login("alice"),
+      asBob: await login("bob"),
+      asRoot: await login("root"),
+    });
     console.log(`✓ ${name}`);
   }
 } finally {
