@@ -20,5 +20,4 @@ dist/
 .dev.vars*
 .tanstack/
 static/styles.css
-static/controls.js
 .cloudflare/

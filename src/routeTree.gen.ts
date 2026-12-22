@@ -10,50 +10,40 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ConnectedServicesRouteImport } from './routes/connected-services'
-import { Route as DdnsProfilesRouteImport } from './routes/ddns-profiles'
-import { Route as HomeRouteImport } from './routes/home'
+import { Route as AdminRouteImport } from './routes/_admin'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as LogoutRouteImport } from './routes/logout'
-import { Route as PermissionsRouteImport } from './routes/permissions'
-import { Route as SessionsRouteImport } from './routes/sessions'
-import { Route as UsersRouteImport } from './routes/users'
-import { Route as ConnectedServicesAddRouteImport } from './routes/connected-services.add'
-import { Route as ConnectedServicesAddNewRouteImport } from './routes/connected-services.add-new'
-import { Route as DdnsProfilesAddRouteImport } from './routes/ddns-profiles.add'
+import { Route as AdminHomeRouteImport } from './routes/_admin.home'
+import { Route as AdminLogoutRouteImport } from './routes/_admin.logout'
+import { Route as AdminPermissionsRouteImport } from './routes/_admin.permissions'
 import { Route as DdnsDdnsProfileIdRouteImport } from './routes/ddns.$ddnsProfileId'
-import { Route as DdnsAddRouteImport } from './routes/ddns.add'
-import { Route as UsersAddRouteImport } from './routes/users.add'
 import { Route as UtilsRegisterRootRouteImport } from './routes/utils.register-root'
-import { Route as ConnectedServicesIdDeleteRouteImport } from './routes/connected-services.$id.delete'
-import { Route as ConnectedServicesIdEditRouteImport } from './routes/connected-services.$id.edit'
-import { Route as ConnectedServicesIdRevalidateRouteImport } from './routes/connected-services.$id.revalidate'
-import { Route as DdnsProfilesIdDeleteRouteImport } from './routes/ddns-profiles.$id.delete'
-import { Route as DdnsProfilesIdDuplicateRouteImport } from './routes/ddns-profiles.$id.duplicate'
-import { Route as DdnsProfilesIdEditRouteImport } from './routes/ddns-profiles.$id.edit'
-import { Route as DdnsIdEditRouteImport } from './routes/ddns.$id.edit'
-import { Route as SessionsSessionIdDeleteRouteImport } from './routes/sessions.$sessionId.delete'
-import { Route as UsersEmailDeleteRouteImport } from './routes/users.$email.delete'
-import { Route as UsersEmailEditRouteImport } from './routes/users.$email.edit'
+import { Route as AdminConnectedServicesIndexRouteImport } from './routes/_admin.connected-services.index'
+import { Route as AdminConnectedServicesAddRouteImport } from './routes/_admin.connected-services.add'
+import { Route as AdminConnectedServicesAddNewRouteImport } from './routes/_admin.connected-services.add-new'
+import { Route as AdminDdnsProfilesIndexRouteImport } from './routes/_admin.ddns-profiles.index'
+import { Route as AdminDdnsProfilesAddRouteImport } from './routes/_admin.ddns-profiles.add'
+import { Route as AdminDdnsAddRouteImport } from './routes/_admin.ddns.add'
+import { Route as AdminSessionsIndexRouteImport } from './routes/_admin.sessions.index'
+import { Route as AdminUsersIndexRouteImport } from './routes/_admin.users.index'
+import { Route as AdminUsersAddRouteImport } from './routes/_admin.users.add'
+import { Route as AdminConnectedServicesIdDeleteRouteImport } from './routes/_admin.connected-services.$id.delete'
+import { Route as AdminConnectedServicesIdEditRouteImport } from './routes/_admin.connected-services.$id.edit'
+import { Route as AdminConnectedServicesIdRevalidateRouteImport } from './routes/_admin.connected-services.$id.revalidate'
+import { Route as AdminDdnsProfilesIdDeleteRouteImport } from './routes/_admin.ddns-profiles.$id.delete'
+import { Route as AdminDdnsProfilesIdDuplicateRouteImport } from './routes/_admin.ddns-profiles.$id.duplicate'
+import { Route as AdminDdnsProfilesIdEditRouteImport } from './routes/_admin.ddns-profiles.$id.edit'
+import { Route as AdminDdnsIdEditRouteImport } from './routes/_admin.ddns.$id.edit'
+import { Route as AdminSessionsSessionIdDeleteRouteImport } from './routes/_admin.sessions.$sessionId.delete'
+import { Route as AdminUsersEmailDeleteRouteImport } from './routes/_admin.users.$email.delete'
+import { Route as AdminUsersEmailEditRouteImport } from './routes/_admin.users.$email.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ConnectedServicesRoute = ConnectedServicesRouteImport.update({
-  id: '/connected-services',
-  path: '/connected-services',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DdnsProfilesRoute = DdnsProfilesRouteImport.update({
-  id: '/ddns-profiles',
-  path: '/ddns-profiles',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HomeRoute = HomeRouteImport.update({
-  id: '/home',
-  path: '/home',
+const AdminRoute = AdminRouteImport.update({
+  id: '/_admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -61,218 +51,241 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LogoutRoute = LogoutRouteImport.update({
+const AdminHomeRoute = AdminHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLogoutRoute = AdminLogoutRouteImport.update({
   id: '/logout',
   path: '/logout',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AdminRoute,
 } as any)
-const PermissionsRoute = PermissionsRouteImport.update({
+const AdminPermissionsRoute = AdminPermissionsRouteImport.update({
   id: '/permissions',
   path: '/permissions',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SessionsRoute = SessionsRouteImport.update({
-  id: '/sessions',
-  path: '/sessions',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const UsersRoute = UsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ConnectedServicesAddRoute = ConnectedServicesAddRouteImport.update({
-  id: '/add',
-  path: '/add',
-  getParentRoute: () => ConnectedServicesRoute,
-} as any)
-const ConnectedServicesAddNewRoute = ConnectedServicesAddNewRouteImport.update({
-  id: '/add-new',
-  path: '/add-new',
-  getParentRoute: () => ConnectedServicesRoute,
-} as any)
-const DdnsProfilesAddRoute = DdnsProfilesAddRouteImport.update({
-  id: '/add',
-  path: '/add',
-  getParentRoute: () => DdnsProfilesRoute,
+  getParentRoute: () => AdminRoute,
 } as any)
 const DdnsDdnsProfileIdRoute = DdnsDdnsProfileIdRouteImport.update({
   id: '/ddns/$ddnsProfileId',
   path: '/ddns/$ddnsProfileId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DdnsAddRoute = DdnsAddRouteImport.update({
-  id: '/ddns/add',
-  path: '/ddns/add',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const UsersAddRoute = UsersAddRouteImport.update({
-  id: '/add',
-  path: '/add',
-  getParentRoute: () => UsersRoute,
-} as any)
 const UtilsRegisterRootRoute = UtilsRegisterRootRouteImport.update({
   id: '/utils/register-root',
   path: '/utils/register-root',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ConnectedServicesIdDeleteRoute =
-  ConnectedServicesIdDeleteRouteImport.update({
-    id: '/$id/delete',
-    path: '/$id/delete',
-    getParentRoute: () => ConnectedServicesRoute,
+const AdminConnectedServicesIndexRoute =
+  AdminConnectedServicesIndexRouteImport.update({
+    id: '/connected-services/',
+    path: '/connected-services/',
+    getParentRoute: () => AdminRoute,
   } as any)
-const ConnectedServicesIdEditRoute = ConnectedServicesIdEditRouteImport.update({
-  id: '/$id/edit',
-  path: '/$id/edit',
-  getParentRoute: () => ConnectedServicesRoute,
-} as any)
-const ConnectedServicesIdRevalidateRoute =
-  ConnectedServicesIdRevalidateRouteImport.update({
-    id: '/$id/revalidate',
-    path: '/$id/revalidate',
-    getParentRoute: () => ConnectedServicesRoute,
+const AdminConnectedServicesAddRoute =
+  AdminConnectedServicesAddRouteImport.update({
+    id: '/connected-services/add',
+    path: '/connected-services/add',
+    getParentRoute: () => AdminRoute,
   } as any)
-const DdnsProfilesIdDeleteRoute = DdnsProfilesIdDeleteRouteImport.update({
-  id: '/$id/delete',
-  path: '/$id/delete',
-  getParentRoute: () => DdnsProfilesRoute,
+const AdminConnectedServicesAddNewRoute =
+  AdminConnectedServicesAddNewRouteImport.update({
+    id: '/connected-services/add-new',
+    path: '/connected-services/add-new',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminDdnsProfilesIndexRoute = AdminDdnsProfilesIndexRouteImport.update({
+  id: '/ddns-profiles/',
+  path: '/ddns-profiles/',
+  getParentRoute: () => AdminRoute,
 } as any)
-const DdnsProfilesIdDuplicateRoute = DdnsProfilesIdDuplicateRouteImport.update({
-  id: '/$id/duplicate',
-  path: '/$id/duplicate',
-  getParentRoute: () => DdnsProfilesRoute,
+const AdminDdnsProfilesAddRoute = AdminDdnsProfilesAddRouteImport.update({
+  id: '/ddns-profiles/add',
+  path: '/ddns-profiles/add',
+  getParentRoute: () => AdminRoute,
 } as any)
-const DdnsProfilesIdEditRoute = DdnsProfilesIdEditRouteImport.update({
-  id: '/$id/edit',
-  path: '/$id/edit',
-  getParentRoute: () => DdnsProfilesRoute,
+const AdminDdnsAddRoute = AdminDdnsAddRouteImport.update({
+  id: '/ddns/add',
+  path: '/ddns/add',
+  getParentRoute: () => AdminRoute,
 } as any)
-const DdnsIdEditRoute = DdnsIdEditRouteImport.update({
+const AdminSessionsIndexRoute = AdminSessionsIndexRouteImport.update({
+  id: '/sessions/',
+  path: '/sessions/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUsersAddRoute = AdminUsersAddRouteImport.update({
+  id: '/users/add',
+  path: '/users/add',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminConnectedServicesIdDeleteRoute =
+  AdminConnectedServicesIdDeleteRouteImport.update({
+    id: '/connected-services/$id/delete',
+    path: '/connected-services/$id/delete',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminConnectedServicesIdEditRoute =
+  AdminConnectedServicesIdEditRouteImport.update({
+    id: '/connected-services/$id/edit',
+    path: '/connected-services/$id/edit',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminConnectedServicesIdRevalidateRoute =
+  AdminConnectedServicesIdRevalidateRouteImport.update({
+    id: '/connected-services/$id/revalidate',
+    path: '/connected-services/$id/revalidate',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminDdnsProfilesIdDeleteRoute =
+  AdminDdnsProfilesIdDeleteRouteImport.update({
+    id: '/ddns-profiles/$id/delete',
+    path: '/ddns-profiles/$id/delete',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminDdnsProfilesIdDuplicateRoute =
+  AdminDdnsProfilesIdDuplicateRouteImport.update({
+    id: '/ddns-profiles/$id/duplicate',
+    path: '/ddns-profiles/$id/duplicate',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminDdnsProfilesIdEditRoute = AdminDdnsProfilesIdEditRouteImport.update({
+  id: '/ddns-profiles/$id/edit',
+  path: '/ddns-profiles/$id/edit',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDdnsIdEditRoute = AdminDdnsIdEditRouteImport.update({
   id: '/ddns/$id/edit',
   path: '/ddns/$id/edit',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AdminRoute,
 } as any)
-const SessionsSessionIdDeleteRoute = SessionsSessionIdDeleteRouteImport.update({
-  id: '/$sessionId/delete',
-  path: '/$sessionId/delete',
-  getParentRoute: () => SessionsRoute,
+const AdminSessionsSessionIdDeleteRoute =
+  AdminSessionsSessionIdDeleteRouteImport.update({
+    id: '/sessions/$sessionId/delete',
+    path: '/sessions/$sessionId/delete',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminUsersEmailDeleteRoute = AdminUsersEmailDeleteRouteImport.update({
+  id: '/users/$email/delete',
+  path: '/users/$email/delete',
+  getParentRoute: () => AdminRoute,
 } as any)
-const UsersEmailDeleteRoute = UsersEmailDeleteRouteImport.update({
-  id: '/$email/delete',
-  path: '/$email/delete',
-  getParentRoute: () => UsersRoute,
-} as any)
-const UsersEmailEditRoute = UsersEmailEditRouteImport.update({
-  id: '/$email/edit',
-  path: '/$email/edit',
-  getParentRoute: () => UsersRoute,
+const AdminUsersEmailEditRoute = AdminUsersEmailEditRouteImport.update({
+  id: '/users/$email/edit',
+  path: '/users/$email/edit',
+  getParentRoute: () => AdminRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/connected-services': typeof ConnectedServicesRouteWithChildren
-  '/ddns-profiles': typeof DdnsProfilesRouteWithChildren
-  '/home': typeof HomeRoute
   '/login': typeof LoginRoute
-  '/logout': typeof LogoutRoute
-  '/permissions': typeof PermissionsRoute
-  '/sessions': typeof SessionsRouteWithChildren
-  '/users': typeof UsersRouteWithChildren
-  '/connected-services/add': typeof ConnectedServicesAddRoute
-  '/connected-services/add-new': typeof ConnectedServicesAddNewRoute
-  '/ddns-profiles/add': typeof DdnsProfilesAddRoute
+  '/home': typeof AdminHomeRoute
+  '/logout': typeof AdminLogoutRoute
+  '/permissions': typeof AdminPermissionsRoute
   '/ddns/$ddnsProfileId': typeof DdnsDdnsProfileIdRoute
-  '/ddns/add': typeof DdnsAddRoute
-  '/users/add': typeof UsersAddRoute
   '/utils/register-root': typeof UtilsRegisterRootRoute
-  '/connected-services/$id/delete': typeof ConnectedServicesIdDeleteRoute
-  '/connected-services/$id/edit': typeof ConnectedServicesIdEditRoute
-  '/connected-services/$id/revalidate': typeof ConnectedServicesIdRevalidateRoute
-  '/ddns-profiles/$id/delete': typeof DdnsProfilesIdDeleteRoute
-  '/ddns-profiles/$id/duplicate': typeof DdnsProfilesIdDuplicateRoute
-  '/ddns-profiles/$id/edit': typeof DdnsProfilesIdEditRoute
-  '/ddns/$id/edit': typeof DdnsIdEditRoute
-  '/sessions/$sessionId/delete': typeof SessionsSessionIdDeleteRoute
-  '/users/$email/delete': typeof UsersEmailDeleteRoute
-  '/users/$email/edit': typeof UsersEmailEditRoute
+  '/connected-services/add': typeof AdminConnectedServicesAddRoute
+  '/connected-services/add-new': typeof AdminConnectedServicesAddNewRoute
+  '/ddns-profiles/add': typeof AdminDdnsProfilesAddRoute
+  '/ddns/add': typeof AdminDdnsAddRoute
+  '/users/add': typeof AdminUsersAddRoute
+  '/connected-services/': typeof AdminConnectedServicesIndexRoute
+  '/ddns-profiles/': typeof AdminDdnsProfilesIndexRoute
+  '/sessions/': typeof AdminSessionsIndexRoute
+  '/users/': typeof AdminUsersIndexRoute
+  '/connected-services/$id/delete': typeof AdminConnectedServicesIdDeleteRoute
+  '/connected-services/$id/edit': typeof AdminConnectedServicesIdEditRoute
+  '/connected-services/$id/revalidate': typeof AdminConnectedServicesIdRevalidateRoute
+  '/ddns-profiles/$id/delete': typeof AdminDdnsProfilesIdDeleteRoute
+  '/ddns-profiles/$id/duplicate': typeof AdminDdnsProfilesIdDuplicateRoute
+  '/ddns-profiles/$id/edit': typeof AdminDdnsProfilesIdEditRoute
+  '/ddns/$id/edit': typeof AdminDdnsIdEditRoute
+  '/sessions/$sessionId/delete': typeof AdminSessionsSessionIdDeleteRoute
+  '/users/$email/delete': typeof AdminUsersEmailDeleteRoute
+  '/users/$email/edit': typeof AdminUsersEmailEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/connected-services': typeof ConnectedServicesRouteWithChildren
-  '/ddns-profiles': typeof DdnsProfilesRouteWithChildren
-  '/home': typeof HomeRoute
   '/login': typeof LoginRoute
-  '/logout': typeof LogoutRoute
-  '/permissions': typeof PermissionsRoute
-  '/sessions': typeof SessionsRouteWithChildren
-  '/users': typeof UsersRouteWithChildren
-  '/connected-services/add': typeof ConnectedServicesAddRoute
-  '/connected-services/add-new': typeof ConnectedServicesAddNewRoute
-  '/ddns-profiles/add': typeof DdnsProfilesAddRoute
+  '/home': typeof AdminHomeRoute
+  '/logout': typeof AdminLogoutRoute
+  '/permissions': typeof AdminPermissionsRoute
   '/ddns/$ddnsProfileId': typeof DdnsDdnsProfileIdRoute
-  '/ddns/add': typeof DdnsAddRoute
-  '/users/add': typeof UsersAddRoute
   '/utils/register-root': typeof UtilsRegisterRootRoute
-  '/connected-services/$id/delete': typeof ConnectedServicesIdDeleteRoute
-  '/connected-services/$id/edit': typeof ConnectedServicesIdEditRoute
-  '/connected-services/$id/revalidate': typeof ConnectedServicesIdRevalidateRoute
-  '/ddns-profiles/$id/delete': typeof DdnsProfilesIdDeleteRoute
-  '/ddns-profiles/$id/duplicate': typeof DdnsProfilesIdDuplicateRoute
-  '/ddns-profiles/$id/edit': typeof DdnsProfilesIdEditRoute
-  '/ddns/$id/edit': typeof DdnsIdEditRoute
-  '/sessions/$sessionId/delete': typeof SessionsSessionIdDeleteRoute
-  '/users/$email/delete': typeof UsersEmailDeleteRoute
-  '/users/$email/edit': typeof UsersEmailEditRoute
+  '/connected-services/add': typeof AdminConnectedServicesAddRoute
+  '/connected-services/add-new': typeof AdminConnectedServicesAddNewRoute
+  '/ddns-profiles/add': typeof AdminDdnsProfilesAddRoute
+  '/ddns/add': typeof AdminDdnsAddRoute
+  '/users/add': typeof AdminUsersAddRoute
+  '/connected-services': typeof AdminConnectedServicesIndexRoute
+  '/ddns-profiles': typeof AdminDdnsProfilesIndexRoute
+  '/sessions': typeof AdminSessionsIndexRoute
+  '/users': typeof AdminUsersIndexRoute
+  '/connected-services/$id/delete': typeof AdminConnectedServicesIdDeleteRoute
+  '/connected-services/$id/edit': typeof AdminConnectedServicesIdEditRoute
+  '/connected-services/$id/revalidate': typeof AdminConnectedServicesIdRevalidateRoute
+  '/ddns-profiles/$id/delete': typeof AdminDdnsProfilesIdDeleteRoute
+  '/ddns-profiles/$id/duplicate': typeof AdminDdnsProfilesIdDuplicateRoute
+  '/ddns-profiles/$id/edit': typeof AdminDdnsProfilesIdEditRoute
+  '/ddns/$id/edit': typeof AdminDdnsIdEditRoute
+  '/sessions/$sessionId/delete': typeof AdminSessionsSessionIdDeleteRoute
+  '/users/$email/delete': typeof AdminUsersEmailDeleteRoute
+  '/users/$email/edit': typeof AdminUsersEmailEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/connected-services': typeof ConnectedServicesRouteWithChildren
-  '/ddns-profiles': typeof DdnsProfilesRouteWithChildren
-  '/home': typeof HomeRoute
+  '/_admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
-  '/logout': typeof LogoutRoute
-  '/permissions': typeof PermissionsRoute
-  '/sessions': typeof SessionsRouteWithChildren
-  '/users': typeof UsersRouteWithChildren
-  '/connected-services/add': typeof ConnectedServicesAddRoute
-  '/connected-services/add-new': typeof ConnectedServicesAddNewRoute
-  '/ddns-profiles/add': typeof DdnsProfilesAddRoute
+  '/_admin/home': typeof AdminHomeRoute
+  '/_admin/logout': typeof AdminLogoutRoute
+  '/_admin/permissions': typeof AdminPermissionsRoute
   '/ddns/$ddnsProfileId': typeof DdnsDdnsProfileIdRoute
-  '/ddns/add': typeof DdnsAddRoute
-  '/users/add': typeof UsersAddRoute
   '/utils/register-root': typeof UtilsRegisterRootRoute
-  '/connected-services/$id/delete': typeof ConnectedServicesIdDeleteRoute
-  '/connected-services/$id/edit': typeof ConnectedServicesIdEditRoute
-  '/connected-services/$id/revalidate': typeof ConnectedServicesIdRevalidateRoute
-  '/ddns-profiles/$id/delete': typeof DdnsProfilesIdDeleteRoute
-  '/ddns-profiles/$id/duplicate': typeof DdnsProfilesIdDuplicateRoute
-  '/ddns-profiles/$id/edit': typeof DdnsProfilesIdEditRoute
-  '/ddns/$id/edit': typeof DdnsIdEditRoute
-  '/sessions/$sessionId/delete': typeof SessionsSessionIdDeleteRoute
-  '/users/$email/delete': typeof UsersEmailDeleteRoute
-  '/users/$email/edit': typeof UsersEmailEditRoute
+  '/_admin/connected-services/add': typeof AdminConnectedServicesAddRoute
+  '/_admin/connected-services/add-new': typeof AdminConnectedServicesAddNewRoute
+  '/_admin/ddns-profiles/add': typeof AdminDdnsProfilesAddRoute
+  '/_admin/ddns/add': typeof AdminDdnsAddRoute
+  '/_admin/users/add': typeof AdminUsersAddRoute
+  '/_admin/connected-services/': typeof AdminConnectedServicesIndexRoute
+  '/_admin/ddns-profiles/': typeof AdminDdnsProfilesIndexRoute
+  '/_admin/sessions/': typeof AdminSessionsIndexRoute
+  '/_admin/users/': typeof AdminUsersIndexRoute
+  '/_admin/connected-services/$id/delete': typeof AdminConnectedServicesIdDeleteRoute
+  '/_admin/connected-services/$id/edit': typeof AdminConnectedServicesIdEditRoute
+  '/_admin/connected-services/$id/revalidate': typeof AdminConnectedServicesIdRevalidateRoute
+  '/_admin/ddns-profiles/$id/delete': typeof AdminDdnsProfilesIdDeleteRoute
+  '/_admin/ddns-profiles/$id/duplicate': typeof AdminDdnsProfilesIdDuplicateRoute
+  '/_admin/ddns-profiles/$id/edit': typeof AdminDdnsProfilesIdEditRoute
+  '/_admin/ddns/$id/edit': typeof AdminDdnsIdEditRoute
+  '/_admin/sessions/$sessionId/delete': typeof AdminSessionsSessionIdDeleteRoute
+  '/_admin/users/$email/delete': typeof AdminUsersEmailDeleteRoute
+  '/_admin/users/$email/edit': typeof AdminUsersEmailEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/connected-services'
-    | '/ddns-profiles'
-    | '/home'
     | '/login'
+    | '/home'
     | '/logout'
     | '/permissions'
-    | '/sessions'
-    | '/users'
+    | '/ddns/$ddnsProfileId'
+    | '/utils/register-root'
     | '/connected-services/add'
     | '/connected-services/add-new'
     | '/ddns-profiles/add'
-    | '/ddns/$ddnsProfileId'
     | '/ddns/add'
     | '/users/add'
-    | '/utils/register-root'
+    | '/connected-services/'
+    | '/ddns-profiles/'
+    | '/sessions/'
+    | '/users/'
     | '/connected-services/$id/delete'
     | '/connected-services/$id/edit'
     | '/connected-services/$id/revalidate'
@@ -286,21 +299,21 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/connected-services'
-    | '/ddns-profiles'
-    | '/home'
     | '/login'
+    | '/home'
     | '/logout'
     | '/permissions'
-    | '/sessions'
-    | '/users'
+    | '/ddns/$ddnsProfileId'
+    | '/utils/register-root'
     | '/connected-services/add'
     | '/connected-services/add-new'
     | '/ddns-profiles/add'
-    | '/ddns/$ddnsProfileId'
     | '/ddns/add'
     | '/users/add'
-    | '/utils/register-root'
+    | '/connected-services'
+    | '/ddns-profiles'
+    | '/sessions'
+    | '/users'
     | '/connected-services/$id/delete'
     | '/connected-services/$id/edit'
     | '/connected-services/$id/revalidate'
@@ -314,47 +327,40 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/connected-services'
-    | '/ddns-profiles'
-    | '/home'
+    | '/_admin'
     | '/login'
-    | '/logout'
-    | '/permissions'
-    | '/sessions'
-    | '/users'
-    | '/connected-services/add'
-    | '/connected-services/add-new'
-    | '/ddns-profiles/add'
+    | '/_admin/home'
+    | '/_admin/logout'
+    | '/_admin/permissions'
     | '/ddns/$ddnsProfileId'
-    | '/ddns/add'
-    | '/users/add'
     | '/utils/register-root'
-    | '/connected-services/$id/delete'
-    | '/connected-services/$id/edit'
-    | '/connected-services/$id/revalidate'
-    | '/ddns-profiles/$id/delete'
-    | '/ddns-profiles/$id/duplicate'
-    | '/ddns-profiles/$id/edit'
-    | '/ddns/$id/edit'
-    | '/sessions/$sessionId/delete'
-    | '/users/$email/delete'
-    | '/users/$email/edit'
+    | '/_admin/connected-services/add'
+    | '/_admin/connected-services/add-new'
+    | '/_admin/ddns-profiles/add'
+    | '/_admin/ddns/add'
+    | '/_admin/users/add'
+    | '/_admin/connected-services/'
+    | '/_admin/ddns-profiles/'
+    | '/_admin/sessions/'
+    | '/_admin/users/'
+    | '/_admin/connected-services/$id/delete'
+    | '/_admin/connected-services/$id/edit'
+    | '/_admin/connected-services/$id/revalidate'
+    | '/_admin/ddns-profiles/$id/delete'
+    | '/_admin/ddns-profiles/$id/duplicate'
+    | '/_admin/ddns-profiles/$id/edit'
+    | '/_admin/ddns/$id/edit'
+    | '/_admin/sessions/$sessionId/delete'
+    | '/_admin/users/$email/delete'
+    | '/_admin/users/$email/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ConnectedServicesRoute: typeof ConnectedServicesRouteWithChildren
-  DdnsProfilesRoute: typeof DdnsProfilesRouteWithChildren
-  HomeRoute: typeof HomeRoute
+  AdminRoute: typeof AdminRouteWithChildren
   LoginRoute: typeof LoginRoute
-  LogoutRoute: typeof LogoutRoute
-  PermissionsRoute: typeof PermissionsRoute
-  SessionsRoute: typeof SessionsRouteWithChildren
-  UsersRoute: typeof UsersRouteWithChildren
   DdnsDdnsProfileIdRoute: typeof DdnsDdnsProfileIdRoute
-  DdnsAddRoute: typeof DdnsAddRoute
   UtilsRegisterRootRoute: typeof UtilsRegisterRootRoute
-  DdnsIdEditRoute: typeof DdnsIdEditRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -366,25 +372,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/connected-services': {
-      id: '/connected-services'
-      path: '/connected-services'
-      fullPath: '/connected-services'
-      preLoaderRoute: typeof ConnectedServicesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ddns-profiles': {
-      id: '/ddns-profiles'
-      path: '/ddns-profiles'
-      fullPath: '/ddns-profiles'
-      preLoaderRoute: typeof DdnsProfilesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/home': {
-      id: '/home'
-      path: '/home'
-      fullPath: '/home'
-      preLoaderRoute: typeof HomeRouteImport
+    '/_admin': {
+      id: '/_admin'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -394,54 +386,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/logout': {
-      id: '/logout'
+    '/_admin/home': {
+      id: '/_admin/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof AdminHomeRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/logout': {
+      id: '/_admin/logout'
       path: '/logout'
       fullPath: '/logout'
-      preLoaderRoute: typeof LogoutRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AdminLogoutRouteImport
+      parentRoute: typeof AdminRoute
     }
-    '/permissions': {
-      id: '/permissions'
+    '/_admin/permissions': {
+      id: '/_admin/permissions'
       path: '/permissions'
       fullPath: '/permissions'
-      preLoaderRoute: typeof PermissionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sessions': {
-      id: '/sessions'
-      path: '/sessions'
-      fullPath: '/sessions'
-      preLoaderRoute: typeof SessionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/users': {
-      id: '/users'
-      path: '/users'
-      fullPath: '/users'
-      preLoaderRoute: typeof UsersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/connected-services/add': {
-      id: '/connected-services/add'
-      path: '/add'
-      fullPath: '/connected-services/add'
-      preLoaderRoute: typeof ConnectedServicesAddRouteImport
-      parentRoute: typeof ConnectedServicesRoute
-    }
-    '/connected-services/add-new': {
-      id: '/connected-services/add-new'
-      path: '/add-new'
-      fullPath: '/connected-services/add-new'
-      preLoaderRoute: typeof ConnectedServicesAddNewRouteImport
-      parentRoute: typeof ConnectedServicesRoute
-    }
-    '/ddns-profiles/add': {
-      id: '/ddns-profiles/add'
-      path: '/add'
-      fullPath: '/ddns-profiles/add'
-      preLoaderRoute: typeof DdnsProfilesAddRouteImport
-      parentRoute: typeof DdnsProfilesRoute
+      preLoaderRoute: typeof AdminPermissionsRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/ddns/$ddnsProfileId': {
       id: '/ddns/$ddnsProfileId'
@@ -450,20 +414,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DdnsDdnsProfileIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ddns/add': {
-      id: '/ddns/add'
-      path: '/ddns/add'
-      fullPath: '/ddns/add'
-      preLoaderRoute: typeof DdnsAddRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/users/add': {
-      id: '/users/add'
-      path: '/add'
-      fullPath: '/users/add'
-      preLoaderRoute: typeof UsersAddRouteImport
-      parentRoute: typeof UsersRoute
-    }
     '/utils/register-root': {
       id: '/utils/register-root'
       path: '/utils/register-root'
@@ -471,166 +421,212 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UtilsRegisterRootRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/connected-services/$id/delete': {
-      id: '/connected-services/$id/delete'
-      path: '/$id/delete'
+    '/_admin/connected-services/': {
+      id: '/_admin/connected-services/'
+      path: '/connected-services'
+      fullPath: '/connected-services/'
+      preLoaderRoute: typeof AdminConnectedServicesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/connected-services/add': {
+      id: '/_admin/connected-services/add'
+      path: '/connected-services/add'
+      fullPath: '/connected-services/add'
+      preLoaderRoute: typeof AdminConnectedServicesAddRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/connected-services/add-new': {
+      id: '/_admin/connected-services/add-new'
+      path: '/connected-services/add-new'
+      fullPath: '/connected-services/add-new'
+      preLoaderRoute: typeof AdminConnectedServicesAddNewRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/ddns-profiles/': {
+      id: '/_admin/ddns-profiles/'
+      path: '/ddns-profiles'
+      fullPath: '/ddns-profiles/'
+      preLoaderRoute: typeof AdminDdnsProfilesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/ddns-profiles/add': {
+      id: '/_admin/ddns-profiles/add'
+      path: '/ddns-profiles/add'
+      fullPath: '/ddns-profiles/add'
+      preLoaderRoute: typeof AdminDdnsProfilesAddRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/ddns/add': {
+      id: '/_admin/ddns/add'
+      path: '/ddns/add'
+      fullPath: '/ddns/add'
+      preLoaderRoute: typeof AdminDdnsAddRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/sessions/': {
+      id: '/_admin/sessions/'
+      path: '/sessions'
+      fullPath: '/sessions/'
+      preLoaderRoute: typeof AdminSessionsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/users/': {
+      id: '/_admin/users/'
+      path: '/users'
+      fullPath: '/users/'
+      preLoaderRoute: typeof AdminUsersIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/users/add': {
+      id: '/_admin/users/add'
+      path: '/users/add'
+      fullPath: '/users/add'
+      preLoaderRoute: typeof AdminUsersAddRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/connected-services/$id/delete': {
+      id: '/_admin/connected-services/$id/delete'
+      path: '/connected-services/$id/delete'
       fullPath: '/connected-services/$id/delete'
-      preLoaderRoute: typeof ConnectedServicesIdDeleteRouteImport
-      parentRoute: typeof ConnectedServicesRoute
+      preLoaderRoute: typeof AdminConnectedServicesIdDeleteRouteImport
+      parentRoute: typeof AdminRoute
     }
-    '/connected-services/$id/edit': {
-      id: '/connected-services/$id/edit'
-      path: '/$id/edit'
+    '/_admin/connected-services/$id/edit': {
+      id: '/_admin/connected-services/$id/edit'
+      path: '/connected-services/$id/edit'
       fullPath: '/connected-services/$id/edit'
-      preLoaderRoute: typeof ConnectedServicesIdEditRouteImport
-      parentRoute: typeof ConnectedServicesRoute
+      preLoaderRoute: typeof AdminConnectedServicesIdEditRouteImport
+      parentRoute: typeof AdminRoute
     }
-    '/connected-services/$id/revalidate': {
-      id: '/connected-services/$id/revalidate'
-      path: '/$id/revalidate'
+    '/_admin/connected-services/$id/revalidate': {
+      id: '/_admin/connected-services/$id/revalidate'
+      path: '/connected-services/$id/revalidate'
       fullPath: '/connected-services/$id/revalidate'
-      preLoaderRoute: typeof ConnectedServicesIdRevalidateRouteImport
-      parentRoute: typeof ConnectedServicesRoute
+      preLoaderRoute: typeof AdminConnectedServicesIdRevalidateRouteImport
+      parentRoute: typeof AdminRoute
     }
-    '/ddns-profiles/$id/delete': {
-      id: '/ddns-profiles/$id/delete'
-      path: '/$id/delete'
+    '/_admin/ddns-profiles/$id/delete': {
+      id: '/_admin/ddns-profiles/$id/delete'
+      path: '/ddns-profiles/$id/delete'
       fullPath: '/ddns-profiles/$id/delete'
-      preLoaderRoute: typeof DdnsProfilesIdDeleteRouteImport
-      parentRoute: typeof DdnsProfilesRoute
+      preLoaderRoute: typeof AdminDdnsProfilesIdDeleteRouteImport
+      parentRoute: typeof AdminRoute
     }
-    '/ddns-profiles/$id/duplicate': {
-      id: '/ddns-profiles/$id/duplicate'
-      path: '/$id/duplicate'
+    '/_admin/ddns-profiles/$id/duplicate': {
+      id: '/_admin/ddns-profiles/$id/duplicate'
+      path: '/ddns-profiles/$id/duplicate'
       fullPath: '/ddns-profiles/$id/duplicate'
-      preLoaderRoute: typeof DdnsProfilesIdDuplicateRouteImport
-      parentRoute: typeof DdnsProfilesRoute
+      preLoaderRoute: typeof AdminDdnsProfilesIdDuplicateRouteImport
+      parentRoute: typeof AdminRoute
     }
-    '/ddns-profiles/$id/edit': {
-      id: '/ddns-profiles/$id/edit'
-      path: '/$id/edit'
+    '/_admin/ddns-profiles/$id/edit': {
+      id: '/_admin/ddns-profiles/$id/edit'
+      path: '/ddns-profiles/$id/edit'
       fullPath: '/ddns-profiles/$id/edit'
-      preLoaderRoute: typeof DdnsProfilesIdEditRouteImport
-      parentRoute: typeof DdnsProfilesRoute
+      preLoaderRoute: typeof AdminDdnsProfilesIdEditRouteImport
+      parentRoute: typeof AdminRoute
     }
-    '/ddns/$id/edit': {
-      id: '/ddns/$id/edit'
+    '/_admin/ddns/$id/edit': {
+      id: '/_admin/ddns/$id/edit'
       path: '/ddns/$id/edit'
       fullPath: '/ddns/$id/edit'
-      preLoaderRoute: typeof DdnsIdEditRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AdminDdnsIdEditRouteImport
+      parentRoute: typeof AdminRoute
     }
-    '/sessions/$sessionId/delete': {
-      id: '/sessions/$sessionId/delete'
-      path: '/$sessionId/delete'
+    '/_admin/sessions/$sessionId/delete': {
+      id: '/_admin/sessions/$sessionId/delete'
+      path: '/sessions/$sessionId/delete'
       fullPath: '/sessions/$sessionId/delete'
-      preLoaderRoute: typeof SessionsSessionIdDeleteRouteImport
-      parentRoute: typeof SessionsRoute
+      preLoaderRoute: typeof AdminSessionsSessionIdDeleteRouteImport
+      parentRoute: typeof AdminRoute
     }
-    '/users/$email/delete': {
-      id: '/users/$email/delete'
-      path: '/$email/delete'
+    '/_admin/users/$email/delete': {
+      id: '/_admin/users/$email/delete'
+      path: '/users/$email/delete'
       fullPath: '/users/$email/delete'
-      preLoaderRoute: typeof UsersEmailDeleteRouteImport
-      parentRoute: typeof UsersRoute
+      preLoaderRoute: typeof AdminUsersEmailDeleteRouteImport
+      parentRoute: typeof AdminRoute
     }
-    '/users/$email/edit': {
-      id: '/users/$email/edit'
-      path: '/$email/edit'
+    '/_admin/users/$email/edit': {
+      id: '/_admin/users/$email/edit'
+      path: '/users/$email/edit'
       fullPath: '/users/$email/edit'
-      preLoaderRoute: typeof UsersEmailEditRouteImport
-      parentRoute: typeof UsersRoute
+      preLoaderRoute: typeof AdminUsersEmailEditRouteImport
+      parentRoute: typeof AdminRoute
     }
   }
 }
 
-interface ConnectedServicesRouteChildren {
-  ConnectedServicesAddRoute: typeof ConnectedServicesAddRoute
-  ConnectedServicesAddNewRoute: typeof ConnectedServicesAddNewRoute
-  ConnectedServicesIdDeleteRoute: typeof ConnectedServicesIdDeleteRoute
-  ConnectedServicesIdEditRoute: typeof ConnectedServicesIdEditRoute
-  ConnectedServicesIdRevalidateRoute: typeof ConnectedServicesIdRevalidateRoute
+interface AdminRouteChildren {
+  AdminHomeRoute: typeof AdminHomeRoute
+  AdminLogoutRoute: typeof AdminLogoutRoute
+  AdminPermissionsRoute: typeof AdminPermissionsRoute
+  AdminConnectedServicesAddRoute: typeof AdminConnectedServicesAddRoute
+  AdminConnectedServicesAddNewRoute: typeof AdminConnectedServicesAddNewRoute
+  AdminDdnsProfilesAddRoute: typeof AdminDdnsProfilesAddRoute
+  AdminDdnsAddRoute: typeof AdminDdnsAddRoute
+  AdminUsersAddRoute: typeof AdminUsersAddRoute
+  AdminConnectedServicesIndexRoute: typeof AdminConnectedServicesIndexRoute
+  AdminDdnsProfilesIndexRoute: typeof AdminDdnsProfilesIndexRoute
+  AdminSessionsIndexRoute: typeof AdminSessionsIndexRoute
+  AdminUsersIndexRoute: typeof AdminUsersIndexRoute
+  AdminConnectedServicesIdDeleteRoute: typeof AdminConnectedServicesIdDeleteRoute
+  AdminConnectedServicesIdEditRoute: typeof AdminConnectedServicesIdEditRoute
+  AdminConnectedServicesIdRevalidateRoute: typeof AdminConnectedServicesIdRevalidateRoute
+  AdminDdnsProfilesIdDeleteRoute: typeof AdminDdnsProfilesIdDeleteRoute
+  AdminDdnsProfilesIdDuplicateRoute: typeof AdminDdnsProfilesIdDuplicateRoute
+  AdminDdnsProfilesIdEditRoute: typeof AdminDdnsProfilesIdEditRoute
+  AdminDdnsIdEditRoute: typeof AdminDdnsIdEditRoute
+  AdminSessionsSessionIdDeleteRoute: typeof AdminSessionsSessionIdDeleteRoute
+  AdminUsersEmailDeleteRoute: typeof AdminUsersEmailDeleteRoute
+  AdminUsersEmailEditRoute: typeof AdminUsersEmailEditRoute
 }
 
-const ConnectedServicesRouteChildren: ConnectedServicesRouteChildren = {
-  ConnectedServicesAddRoute: ConnectedServicesAddRoute,
-  ConnectedServicesAddNewRoute: ConnectedServicesAddNewRoute,
-  ConnectedServicesIdDeleteRoute: ConnectedServicesIdDeleteRoute,
-  ConnectedServicesIdEditRoute: ConnectedServicesIdEditRoute,
-  ConnectedServicesIdRevalidateRoute: ConnectedServicesIdRevalidateRoute,
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminHomeRoute: AdminHomeRoute,
+  AdminLogoutRoute: AdminLogoutRoute,
+  AdminPermissionsRoute: AdminPermissionsRoute,
+  AdminConnectedServicesAddRoute: AdminConnectedServicesAddRoute,
+  AdminConnectedServicesAddNewRoute: AdminConnectedServicesAddNewRoute,
+  AdminDdnsProfilesAddRoute: AdminDdnsProfilesAddRoute,
+  AdminDdnsAddRoute: AdminDdnsAddRoute,
+  AdminUsersAddRoute: AdminUsersAddRoute,
+  AdminConnectedServicesIndexRoute: AdminConnectedServicesIndexRoute,
+  AdminDdnsProfilesIndexRoute: AdminDdnsProfilesIndexRoute,
+  AdminSessionsIndexRoute: AdminSessionsIndexRoute,
+  AdminUsersIndexRoute: AdminUsersIndexRoute,
+  AdminConnectedServicesIdDeleteRoute: AdminConnectedServicesIdDeleteRoute,
+  AdminConnectedServicesIdEditRoute: AdminConnectedServicesIdEditRoute,
+  AdminConnectedServicesIdRevalidateRoute:
+    AdminConnectedServicesIdRevalidateRoute,
+  AdminDdnsProfilesIdDeleteRoute: AdminDdnsProfilesIdDeleteRoute,
+  AdminDdnsProfilesIdDuplicateRoute: AdminDdnsProfilesIdDuplicateRoute,
+  AdminDdnsProfilesIdEditRoute: AdminDdnsProfilesIdEditRoute,
+  AdminDdnsIdEditRoute: AdminDdnsIdEditRoute,
+  AdminSessionsSessionIdDeleteRoute: AdminSessionsSessionIdDeleteRoute,
+  AdminUsersEmailDeleteRoute: AdminUsersEmailDeleteRoute,
+  AdminUsersEmailEditRoute: AdminUsersEmailEditRoute,
 }
 
-const ConnectedServicesRouteWithChildren =
-  ConnectedServicesRoute._addFileChildren(ConnectedServicesRouteChildren)
-
-interface DdnsProfilesRouteChildren {
-  DdnsProfilesAddRoute: typeof DdnsProfilesAddRoute
-  DdnsProfilesIdDeleteRoute: typeof DdnsProfilesIdDeleteRoute
-  DdnsProfilesIdDuplicateRoute: typeof DdnsProfilesIdDuplicateRoute
-  DdnsProfilesIdEditRoute: typeof DdnsProfilesIdEditRoute
-}
-
-const DdnsProfilesRouteChildren: DdnsProfilesRouteChildren = {
-  DdnsProfilesAddRoute: DdnsProfilesAddRoute,
-  DdnsProfilesIdDeleteRoute: DdnsProfilesIdDeleteRoute,
-  DdnsProfilesIdDuplicateRoute: DdnsProfilesIdDuplicateRoute,
-  DdnsProfilesIdEditRoute: DdnsProfilesIdEditRoute,
-}
-
-const DdnsProfilesRouteWithChildren = DdnsProfilesRoute._addFileChildren(
-  DdnsProfilesRouteChildren,
-)
-
-interface SessionsRouteChildren {
-  SessionsSessionIdDeleteRoute: typeof SessionsSessionIdDeleteRoute
-}
-
-const SessionsRouteChildren: SessionsRouteChildren = {
-  SessionsSessionIdDeleteRoute: SessionsSessionIdDeleteRoute,
-}
-
-const SessionsRouteWithChildren = SessionsRoute._addFileChildren(
-  SessionsRouteChildren,
-)
-
-interface UsersRouteChildren {
-  UsersAddRoute: typeof UsersAddRoute
-  UsersEmailDeleteRoute: typeof UsersEmailDeleteRoute
-  UsersEmailEditRoute: typeof UsersEmailEditRoute
-}
-
-const UsersRouteChildren: UsersRouteChildren = {
-  UsersAddRoute: UsersAddRoute,
-  UsersEmailDeleteRoute: UsersEmailDeleteRoute,
-  UsersEmailEditRoute: UsersEmailEditRoute,
-}
-
-const UsersRouteWithChildren = UsersRoute._addFileChildren(UsersRouteChildren)
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ConnectedServicesRoute: ConnectedServicesRouteWithChildren,
-  DdnsProfilesRoute: DdnsProfilesRouteWithChildren,
-  HomeRoute: HomeRoute,
+  AdminRoute: AdminRouteWithChildren,
   LoginRoute: LoginRoute,
-  LogoutRoute: LogoutRoute,
-  PermissionsRoute: PermissionsRoute,
-  SessionsRoute: SessionsRouteWithChildren,
-  UsersRoute: UsersRouteWithChildren,
   DdnsDdnsProfileIdRoute: DdnsDdnsProfileIdRoute,
-  DdnsAddRoute: DdnsAddRoute,
   UtilsRegisterRootRoute: UtilsRegisterRootRoute,
-  DdnsIdEditRoute: DdnsIdEditRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

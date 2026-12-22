@@ -85,7 +85,23 @@ const mf = new Miniflare({
         assert.equal(url.hostname, "db.example.test");
         const { sql, args } = (await req.json()).requests[0].stmt;
         let rows = [];
-        if (sql.includes('from "users"')) rows = [user];
+        if (sql.includes('from "users"'))
+          rows = [sql.includes("password_hash") ? user : user.slice(0, 3)];
+        else if (sql.includes('from "connected_services"')) {
+          const service = [
+            "service",
+            "u",
+            "2026-01-02T03:04:05.000Z",
+            "2026-01-02T03:04:05.000Z",
+            "cloudflare",
+            "Example DNS",
+            "private-key-fixture",
+          ].map(text);
+          rows = [
+            sql.includes("api_key") ? service : [service[0], service[4], service[5], service[2]],
+          ];
+        } else if (sql.includes('from "sessions" left join') && session)
+          rows = [[user[0], user[1], session[3], session[0]]];
         else if (sql.startsWith('insert into "sessions"')) session = args;
         else if (sql.startsWith('delete from "sessions"')) session = undefined;
         else if (session && sql.includes('from "sessions"')) rows = [[...session, ...user]];
@@ -141,6 +157,8 @@ async function check(path, status, body, headers) {
     body,
   });
   const html = await res.text();
+  if (headers?.cookie && res.status === 200)
+    assert.match(res.headers.get("cache-control") ?? "", /no-store/, path);
   if (res.headers.has("set-cookie")) cookie = res.headers.get("set-cookie");
   console.log(path.startsWith("/ddns/") ? "/ddns/[redacted]" : path, res.status);
   assert.equal(res.status, status);
@@ -170,7 +188,52 @@ try {
     /Welcome, .*Example/,
   );
   const authenticated = { cookie: cookie.split(";")[0] };
-  await check("/users/add", 200, null, authenticated);
+  for (const [path, expected] of [
+    ["/users/add", "generate_password"],
+    ["/users", "Platform Users"],
+    ["/users/user%40example.test/edit", "Display Name"],
+    ["/connected-services", "Example DNS"],
+    ["/connected-services/service/edit", "Leave empty"],
+    ["/sessions", "Your current session"],
+    ["/ddns-profiles", "DDNS Profiles"],
+    ["/ddns-profiles/add", "Example DNS"],
+    ["/permissions", "Permissions"],
+  ]) {
+    const html = await check(path, 200, null, authenticated);
+    assert.ok(html.includes(expected), path);
+    assert.ok(
+      !html.includes("private-key-fixture") &&
+        !html.includes(user[3].base64) &&
+        !html.includes("controls.js"),
+      path,
+    );
+    assert.ok(html.includes("Manage Users"), path);
+  }
+  for (const path of [
+    "/users/user%40example.test/delete",
+    "/sessions/example/delete",
+    "/connected-services/service/delete",
+    "/ddns-profiles/example/delete",
+  ]) {
+    await check(path, 405, null, authenticated);
+  }
+  const selfDelete = await check(
+    "/users/user%40example.test/delete",
+    200,
+    new URLSearchParams(),
+    authenticated,
+  );
+  assert.match(selfDelete, /current user/);
+  const invalid = await check(
+    "/ddns-profiles/add",
+    200,
+    new URLSearchParams({ profile_name: "" }),
+    authenticated,
+  );
+  assert.match(invalid, /Validation Error/);
+  await check("/users/add", 400, new URLSearchParams({ label: "missing option" }), authenticated);
+  await check("/ddns-profiles/add", 303, new URLSearchParams({ profile_name: "" }));
+
   await check("/logout", 303, "logout", authenticated);
   await check("/home", 303, null, authenticated);
   const headers = {

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "assets": "tailwindcss -i styles.css -o static/styles.css --minify && esbuild src/controls.tsx --bundle --minify --outfile=static/controls.js",
+    "assets": "tailwindcss -i styles.css -o static/styles.css --minify",
     "build": "bun run assets && cf build",
     "dev": "bun run assets && varlock run -- vite",
     "preview": "varlock run -- vite preview",
@@ -39,7 +39,6 @@
     "date-fns": "^4.1.0",
     "drizzle-kit": "^0.31.4",
     "drizzle-orm": "^0.44.3",
-    "esbuild": "0.28.2",
     "neverthrow": "^8.2.0",
     "p-map": "^7.0.3",
     "react": "19.3.1",

@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { serve } from "@/src/page.server";
-import page from "@/routes/index.tsx";
+import { isRequestAuthenticated } from "@/utils/auth";
+import { redirectToHome, redirectToLogin } from "@/utils/routing";
 export const Route = createFileRoute("/")({
   server: {
     handlers: {
-      GET: ({ request, params }) => serve(page, request, params, false),
-      POST: ({ request, params }) => serve(page, request, params, false),
+      ANY: async ({ request }) =>
+        (await isRequestAuthenticated(request)).isOk() ? redirectToHome() : redirectToLogin(),
     },
   },
 });

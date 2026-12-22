@@ -1,12 +1,13 @@
 # coresvc
 
-TanStack Start on Cloudflare Workers. Each URL has a file route in
-`src/routes`. The login component hydrates through Start. Administrative
-routes return streamed React documents from Start server handlers so forms
-can still POST directly and return HTML, plain errors or redirects. Navigation
-reloads the document. Only the sidebar and password choice hydrate on these
-pages. The views and business logic live in `routes`. The server enforces
-the session check before dispatching any protected page, including POST.
+TanStack Start and React on Cloudflare Workers. File routes live in
+`src/routes`. The pathless `_admin` layout guards document requests and owns
+the sidebar. List pages and home use authenticated Start server functions.
+Native form handlers pass only display data through Start's server context
+to the React route loader. Keep database access in `src/server` and never
+return complete database rows containing credentials to a loader.
+Login, logout and DDNS retain their HTTP request and response contracts.
+Administrative deletes require POST. Reading a delete URL returns 405 after authentication.
 
 ## Development
 

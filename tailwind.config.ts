@@ -2,7 +2,7 @@ import { type Config } from "tailwindcss";
 // import colors from "tailwindcss/colors";
 
 export default {
-  content: ["{routes,islands,components}/**/*.{ts,tsx,js,jsx}"],
+  content: ["{src,components}/**/*.{ts,tsx,js,jsx}"],
   theme: {
     // TODO: not working like this right now
     // extend: {

@@ -1,9 +1,9 @@
-export function NavButton(props: { href: string; children: string; disabled?: boolean }) {
+import { Link } from "@tanstack/react-router";
+
+export function NavButton(props: { href: string; children: string }) {
   return (
-    <a href={props.href}>
-      <button type="button" className="primary-btn" disabled={props.disabled}>
-        {props.children}
-      </button>
-    </a>
+    <Link className="primary-btn" reloadDocument to={props.href}>
+      {props.children}
+    </Link>
   );
 }

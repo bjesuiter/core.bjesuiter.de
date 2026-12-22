@@ -1,5 +1,7 @@
 import { Card } from "@/components/Card.tsx";
-import { PasswortInput } from "@/islands/ui/PasswortInputSignal.tsx";
+import { PasswordInput } from "@/components/PasswordInput.tsx";
+import { createFileRoute } from "@tanstack/react-router";
+import { login } from "@/src/server/login.server";
 function LoginPage() {
   return (
     <div className="flex flex-col items-center-safe justify-center-safe h-screen bg-primary-light">
@@ -23,7 +25,7 @@ function LoginPage() {
           </label>
           <label>
             <p>Password</p>
-            <PasswortInput />
+            <PasswordInput />
           </label>
           <button type="submit" className="primary-btn mt-4 cursor-pointer">
             Login
@@ -34,14 +36,11 @@ function LoginPage() {
   );
 }
 
-import { createFileRoute } from "@tanstack/react-router";
-import { serve } from "@/src/page.server";
-import { handler } from "@/routes/login.tsx";
 export const Route = createFileRoute("/login")({
   component: LoginPage,
   server: {
     handlers: {
-      POST: ({ request, params }) => serve(handler.POST, request, params, false),
+      POST: ({ request }) => login(request),
     },
   },
 });
