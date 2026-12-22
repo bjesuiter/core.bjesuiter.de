@@ -36,7 +36,10 @@ export async function invalidateAdmin(client: QueryClient, resource: string) {
   // Let pending route loaders settle before invalidating. Cancelling an initial
   // fetch would reject the navigation that is waiting for it.
   const pending = client.getQueryCache().findAll({ ...filters, fetchStatus: "fetching" });
-  await Promise.allSettled(pending.map((query) => query.promise));
+  if (pending.length) {
+    void client.invalidateQueries({ ...filters, refetchType: "none" });
+    await Promise.allSettled(pending.map((query) => query.promise));
+  }
   await client.invalidateQueries(filters);
 }
 export function viewOptions<T extends object>(
@@ -117,9 +120,10 @@ export function useAdminForm<T>(
     mutationKey: ["admin-write", resource, target],
     gcTime: 0,
     mutationFn: (data: FormData) => submit({ data }),
-    onSuccess: async (result) => {
+    onSuccess: (result) => {
       if (result.kind === "error") return;
-      await invalidateAdmin(client, resource);
+      // Publish one-time credentials without waiting for background reads.
+      void invalidateAdmin(client, resource);
     },
   });
   function onSubmit(event: FormEvent<HTMLFormElement>) {
