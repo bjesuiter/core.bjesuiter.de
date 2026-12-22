@@ -197,32 +197,40 @@ for (const name of ["CORE_DATABASE_URL", "TURSO_AUTH_TOKEN", "CORE_ROOT_USER_EMA
   assert.deepEqual(config.env[name], { type: "secret" });
 assert.ok(!config.env.CORE_ROOT_USER_PASSWORD);
 
+const text = (value: string) => ({ type: "text" as const, value });
+const { mainModule } = config.manifest;
+const modules = Object.fromEntries(
+  readdirSync(bundle, { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".js"))
+    .map((file) => [
+      file,
+      { type: "esm" as const, contents: readFileSync(`${bundle}/${file}`, "utf8") },
+    ]),
+);
 const mf = new Miniflare({
   workers: [
     {
-      name: "coresvc",
-      modulesRoot: bundle,
-      modules: [
-        "index.js",
-        ...readdirSync(`${bundle}/assets`)
-          .filter((file) => file.endsWith(".js"))
-          .map((file) => `assets/${file}`),
-      ].map((file) => ({ type: "ESModule", path: `${bundle}/${file}` })),
-      compatibilityDate: config.compatibilityDate,
-      compatibilityFlags: config.compatibilityFlags,
-      versionMetadata: "CF_VERSION_METADATA",
-      bindings: {
-        STAGE: config.env.STAGE.value,
-        // Mixed case on purpose: root protection must not depend on spelling.
-        CORE_ROOT_USER_EMAIL: "Root@Example.test",
-        CORE_DATABASE_URL: "libsql://db.example.test",
-        TURSO_AUTH_TOKEN: "fixture",
+      config: {
+        ...config,
+        manifest: { mainModule, modules },
+        env: {
+          ...config.env,
+          // Mixed case on purpose: root protection must not depend on spelling.
+          CORE_ROOT_USER_EMAIL: text("Root@Example.test"),
+          CORE_DATABASE_URL: text("libsql://db.example.test"),
+          TURSO_AUTH_TOKEN: text("fixture"),
+        },
       },
-      outboundService: async (req: Request) => {
-        const url = new URL(req.url);
-        if (url.hostname === "api.cloudflare.com") return cloudflare(req, url);
-        assert.equal(url.hostname, "db.example.test");
-        return Response.json(pipeline((await req.json()) as { requests: PipelineRequest[] }));
+      dev: {
+        outboundService: {
+          type: "fetcher",
+          handler: async (req) => {
+            const url = new URL(req.url);
+            if (url.hostname === "api.cloudflare.com") return cloudflare(req, url);
+            assert.equal(url.hostname, "db.example.test");
+            return Response.json(pipeline((await req.json()) as { requests: PipelineRequest[] }));
+          },
+        },
       },
     },
   ],
