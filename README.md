@@ -10,26 +10,28 @@ the session check before dispatching any protected page, including POST.
 
 ## Development
 
-Use Bun, Node (tested with 26), and Varlock on PATH. Install with
-`bun install --frozen-lockfile`. The lock pins the Wrangler-config-compatible
-Cloudflare Vite plugin 1.x. Review its configuration migration before upgrading.
+Use Bun, Node (tested with 26) on PATH. Install with
+`bun install --frozen-lockfile`. The project includes Varlock, Cloudflare CLI
+and the Cloudflare Vite plugin v2. Worker settings live in `cloudflare.config.ts`.
 
 1. Choose a committed resolver profile, for example
    `printf 'DEV_ENV=jb\n' > .env.local` on a new checkout. Keep this selector
    ignored. For jb, populate macOS Keychain service `varlock` with the account
    names referenced by `.env.jb`. The resolver uses the security CLI. Use
-   a development Turso database and STAGE=local. Remove competing .dev.vars
+   a development Turso database. Remove competing .dev.vars
    files, which override process variables.
-2. Run `bun run dev`. Varlock supplies process variables to Vite and Wrangler.
+2. Run `bun run dev`. Varlock supplies process variables to Vite. Development mode selects STAGE=local.
    Re-run `bun run assets` after changing Tailwind classes or client controls.
    For a local production build use `bun run build` then `bun run preview`.
-   Local execution still uses the selected remote Turso DB and can contact
+   Preview uses STAGE=workers and secure cookies. Local execution still uses the selected remote Turso DB and can contact
    Cloudflare with stored service tokens. Never use live credentials for tests.
 3. `bun run test` rebuilds and runs the Worker in Miniflare with synthetic
    secrets and intercepted outbound HTTP. `bun run type-check` checks TS.
-   `bunx wrangler deploy --dry-run` verifies packaging after build.
-   The build deliberately omits development secrets. A missing-secrets
-   warning during packaging is expected. Do not publish dist as a static site.
+   `bunx cf deploy --prebuilt --dry-run` verifies the generated Worker and assets.
+   Run `bun run cf-typegen` to refresh generated binding types.
+   Workers Builds uses root /, build command `bun run build` and deploy command
+   `bunx cf deploy --prebuilt`. The build script generates CSS and client controls
+   before invoking `cf build`. Keep runtime secrets out of build variables.
 4. Database helpers are `bun run db-studio-dev`, `bun run db-studio-prod`,
    `bun run db-push-dev` and `bun run db-push-prod`. The prod helpers use
    LOCAL_DRIZZLE_STUDIO_DB_URL and LOCAL_DRIZZLE_STUDIO_DB_AUTH via Varlock.
@@ -57,7 +59,7 @@ Cloudflare Vite plugin 1.x. Review its configuration migration before upgrading.
    out. No reads or live session/user dependency. No KV binding or import.
    Historical keys were not inspected. Export them separately from Deno before
    retirement if needed for retention.
-4. Use `bunx wrangler login` and `bunx wrangler whoami`. Confirm that
+4. Use `bunx cf auth login` and `bunx cf auth whoami`. Confirm that
    coresvc is available or belongs to this service. In Workers & Pages create
    a placeholder Worker named coresvc without custom domains, disable workers.dev
    and preview URLs, then add these encrypted secrets under Settings →

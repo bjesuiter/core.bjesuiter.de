@@ -1,6 +1,6 @@
 import { Miniflare, Response } from "miniflare";
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 let session,
   cookie,
@@ -18,7 +18,23 @@ const user = [
   },
   text("salt"),
 ];
-const root = "dist/server";
+const root = ".cloudflare/output/v1/workers/default/bundle";
+const config = JSON.parse(
+  readFileSync(root + "/../worker.config.json", "utf8"),
+);
+assert.equal(config.name, "coresvc");
+assert.equal(config.workersDev, false);
+assert.equal(config.previewUrls, false);
+assert.equal(config.env.STAGE.value, "workers");
+for (const name of [
+  "CORE_DATABASE_URL",
+  "TURSO_AUTH_TOKEN",
+  "CORE_ROOT_USER_EMAIL",
+  "CORE_ROOT_USER_LABEL",
+  "CORE_ROOT_USER_PASSWORD",
+]) {
+  assert.deepEqual(config.env[name], { type: "secret" });
+}
 const mf = new Miniflare({
   workers: [
     {
@@ -30,10 +46,10 @@ const mf = new Miniflare({
           .filter((x) => x.endsWith(".js"))
           .map((x) => "assets/" + x),
       ].map((x) => ({ type: "ESModule", path: root + "/" + x })),
-      compatibilityDate: "2026-05-01",
-      compatibilityFlags: ["nodejs_compat"],
+      compatibilityDate: config.compatibilityDate,
+      compatibilityFlags: config.compatibilityFlags,
       bindings: {
-        STAGE: "workers",
+        STAGE: config.env.STAGE.value,
         CORE_ROOT_USER_LABEL: "fixture",
         CORE_ROOT_USER_EMAIL: "root@example.test",
         CORE_ROOT_USER_PASSWORD: "fixture",

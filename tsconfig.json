@@ -11,6 +11,6 @@
     "types": ["node", "vite/client"],
     "paths": { "@/*": ["./*"], "@contracts/*": ["./contracts/*"] }
   },
-  "include": ["**/*.ts", "**/*.tsx"],
+  "include": ["**/*.ts", "**/*.tsx", ".cloudflare/types"],
   "exclude": ["dist", "node_modules"]
 }

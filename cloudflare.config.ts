@@ -1,0 +1,20 @@
+import { bindings, defineConfig } from "cf/config";
+
+export default defineConfig(({ mode }) => ({
+  worker: {
+    name: "coresvc",
+    entrypoint: "@tanstack/react-start/server-entry",
+    compatibilityDate: "2026-05-01",
+    compatibilityFlags: ["nodejs_compat"],
+    workersDev: false,
+    previewUrls: false,
+    env: {
+      STAGE: bindings.text(mode === "development" ? "local" : "workers"),
+      CORE_DATABASE_URL: bindings.secret(),
+      TURSO_AUTH_TOKEN: bindings.secret(),
+      CORE_ROOT_USER_EMAIL: bindings.secret(),
+      CORE_ROOT_USER_LABEL: bindings.secret(),
+      CORE_ROOT_USER_PASSWORD: bindings.secret(),
+    },
+  },
+}));
