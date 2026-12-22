@@ -21,22 +21,23 @@ export type ViewData<F extends (...args: never[]) => unknown> = Extract<
 
 // Service labels appear in DDNS lists and selectors. User changes also affect
 // the homepage and sessions, and deleting a user can remove owned resources.
-export function invalidateAdmin(
-  client: QueryClient,
-  resource: string,
-  refetchType: "none" | "active",
-) {
+export async function invalidateAdmin(client: QueryClient, resource: string) {
   const affected =
     resource === "connected-services"
       ? ["connected-services", "ddns-profiles", "ddns"]
       : resource === "ddns" || resource === "ddns-profiles"
         ? ["ddns", "ddns-profiles"]
         : [resource];
-  return client.invalidateQueries({
+  const filters = {
     queryKey: ["admin"],
-    predicate: ({ queryKey }) => resource === "users" || affected.includes(String(queryKey[1])),
-    refetchType,
-  });
+    predicate: ({ queryKey }: { queryKey: readonly unknown[] }) =>
+      resource === "users" || affected.includes(String(queryKey[1])),
+  };
+  // Let pending route loaders settle before invalidating. Cancelling an initial
+  // fetch would reject the navigation that is waiting for it.
+  const pending = client.getQueryCache().findAll({ ...filters, fetchStatus: "fetching" });
+  await Promise.allSettled(pending.map((query) => query.promise));
+  await client.invalidateQueries(filters);
 }
 export function viewOptions<T extends object>(
   resource: string,
@@ -102,9 +103,7 @@ export function useAdminForm<T>(
     mutationFn: (data: FormData) => submit({ data }),
     onSuccess: async (result) => {
       if (result.kind === "error") return;
-      // The form now shows the mutation result or navigates away. Refresh on the next read.
-      await invalidateAdmin(client, resource, "none");
-      if (result.kind === "redirect") await router.navigate({ to: result.to });
+      await invalidateAdmin(client, resource);
     },
   });
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -112,7 +111,13 @@ export function useAdminForm<T>(
     if (mutation.isPending) return;
     const body = new FormData(event.currentTarget);
     body.set("_target", target);
-    mutation.mutate(body);
+    const location = router.latestLocation;
+    mutation.mutate(body, {
+      onSuccess(result) {
+        if (result.kind === "redirect" && router.latestLocation === location)
+          void router.navigate({ to: result.to });
+      },
+    });
   }
   const result = mutation.data;
   const error = mutation.isError

@@ -18,7 +18,7 @@ export function DeleteButton({
   const mutation = useMutation({
     mutationFn: () => submit({ data: id }),
     onSuccess: async () => {
-      await invalidateAdmin(client, resource, "active");
+      await invalidateAdmin(client, resource);
     },
   });
   return (
