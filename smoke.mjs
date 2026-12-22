@@ -177,7 +177,9 @@ async function check(path, status, body, headers) {
   return html;
 }
 try {
-  assert.match(await check("/login", 200), /Login to continue/);
+  const loginPage = await check("/login", 200);
+  assert.match(loginPage, /Login to continue/);
+  assert.ok(loginPage.includes('href="/favicon.svg"'));
   await check("/utils/register-root", 404);
   await check("/utils/register-root", 404, "test");
   await check("/home", 303);
