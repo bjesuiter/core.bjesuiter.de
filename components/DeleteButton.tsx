@@ -1,3 +1,4 @@
+import { invalidateAdmin } from "@/src/form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useServerFn } from "@tanstack/react-start";
@@ -17,7 +18,7 @@ export function DeleteButton({
   const mutation = useMutation({
     mutationFn: () => submit({ data: id }),
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: ["admin"] });
+      await invalidateAdmin(client, resource, "active");
     },
   });
   return (

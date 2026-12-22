@@ -10,7 +10,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/src/auth";
 import { runForm } from "@/src/server/request.server";
 import z from "zod/v4";
-import { readView, useAdminForm } from "@/src/form";
+import { type ViewData, loadView, viewOptions, QueryView, useAdminForm } from "@/src/form";
 const read = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .validator(z.string())
@@ -21,6 +21,9 @@ const save = createServerFn({ method: "POST" })
   .handler(({ context, data }) =>
     runForm(load, context, { email: z.string().parse(data.get("_target")) }, data),
   );
+const resource = "users";
+const options = (target: string) =>
+  viewOptions(resource, "edit", target, () => read({ data: target }));
 export const Route = createFileRoute("/_admin/users/$email/edit")({
   server: {
     handlers: {
@@ -28,15 +31,19 @@ export const Route = createFileRoute("/_admin/users/$email/edit")({
     },
   },
   remountDeps: ({ params }) => params,
-  loader: async ({ serverContext, params }) => {
-    if (serverContext) return serverContext.data;
-    return readView(read({ data: params.email }));
-  },
+  loader: ({ context, serverContext, params }) =>
+    loadView(context.queryClient, options(params.email), serverContext),
   component: Page,
 });
 function Page() {
+  const submitted = Route.useLoaderData();
+  const query = options(Route.useParams().email);
+  return <QueryView options={query} submitted={submitted} component={View} />;
+}
+function View({ initial }: { initial: ViewData<typeof read> }) {
   const { data, onSubmit, pending, alert } = useAdminForm(
-    Route.useLoaderData(),
+    resource,
+    initial,
     save,
     Route.useParams().email,
   );

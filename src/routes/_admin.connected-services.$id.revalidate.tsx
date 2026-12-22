@@ -7,11 +7,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/src/auth";
 import { runForm } from "@/src/server/request.server";
 import z from "zod/v4";
-import { readView } from "@/src/form";
+import { type ViewData, loadView, viewOptions, QueryView } from "@/src/form";
 const read = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .validator(z.string())
   .handler(({ context, data }) => runForm(load, context, { id: data }));
+const options = (target: string) =>
+  viewOptions("connected-services", "revalidate", target, () => read({ data: target }));
 export const Route = createFileRoute("/_admin/connected-services/$id/revalidate")({
   server: {
     handlers: {
@@ -19,14 +21,17 @@ export const Route = createFileRoute("/_admin/connected-services/$id/revalidate"
     },
   },
   remountDeps: ({ params }) => params,
-  loader: async ({ serverContext, params }) => {
-    if (serverContext) return serverContext.data;
-    return readView(read({ data: params.id }));
-  },
+  loader: ({ context, serverContext, params }) =>
+    loadView(context.queryClient, options(params.id), serverContext),
   component: Page,
 });
 function Page() {
-  const data = Route.useLoaderData();
+  const submitted = Route.useLoaderData();
+  const query = options(Route.useParams().id);
+  return <QueryView options={query} submitted={submitted} component={View} />;
+}
+function View({ initial }: { initial: ViewData<typeof read> }) {
+  const data = initial;
   switch (data.view) {
     case "missing": {
       const { params } = data;

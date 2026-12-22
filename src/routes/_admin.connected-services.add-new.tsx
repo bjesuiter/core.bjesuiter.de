@@ -10,7 +10,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/src/auth";
 import { runForm } from "@/src/server/request.server";
 import z from "zod/v4";
-import { readView, useAdminForm } from "@/src/form";
+import { type ViewData, loadView, viewOptions, QueryView, useAdminForm } from "@/src/form";
 const read = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .handler(({ context }) => runForm(load, context, {}));
@@ -18,20 +18,24 @@ const save = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.instanceof(FormData))
   .handler(({ context, data }) => runForm(load, context, {}, data));
+const resource = "connected-services";
+const options = () => viewOptions(resource, "add-new", "", () => read());
 export const Route = createFileRoute("/_admin/connected-services/add-new")({
   server: {
     handlers: {
       ANY: (event) => handleForm(event, load),
     },
   },
-  loader: async ({ serverContext }) => {
-    if (serverContext) return serverContext.data;
-    return readView(read());
-  },
+  loader: ({ context, serverContext }) => loadView(context.queryClient, options(), serverContext),
   component: Page,
 });
 function Page() {
-  const { data, onSubmit, pending, alert } = useAdminForm(Route.useLoaderData(), save, "");
+  const submitted = Route.useLoaderData();
+  const query = options();
+  return <QueryView options={query} submitted={submitted} component={View} />;
+}
+function View({ initial }: { initial: ViewData<typeof read> }) {
+  const { data, onSubmit, pending, alert } = useAdminForm(resource, initial, save, "");
   switch (data.view) {
     case "created": {
       const { serviceType, serviceLabel } = data;

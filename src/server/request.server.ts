@@ -18,7 +18,7 @@ export async function handleForm<T extends object>(
     return new Response(null, { status: 405, headers: { Allow: methods.join(", ") } });
   const data = await load(event);
   if (data instanceof Response) return data;
-  return event.next({ context: { data } });
+  return event.next({ context: { data, submitted: event.request.method === "POST" } });
 }
 
 // Reuse the document handlers without forwarding Start's RPC envelope as form data.

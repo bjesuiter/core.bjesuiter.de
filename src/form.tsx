@@ -1,20 +1,95 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useSuspenseQuery,
+  type QueryClient,
+  type UseSuspenseQueryOptions,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import type { FormEvent } from "react";
+import type { FormEvent, ComponentType } from "react";
 
 type Result<T> =
   | { kind: "view"; value: T }
   | { kind: "redirect"; to: string }
   | { kind: "error"; message: string };
-export async function readView<T>(response: Promise<Result<T>>) {
-  const result = await response;
-  if (result.kind !== "view")
-    throw new Error(result.kind === "error" ? result.message : "Unexpected redirect");
-  return result.value;
+export type ViewData<F extends (...args: never[]) => unknown> = Extract<
+  Awaited<ReturnType<F>>,
+  { kind: "view"; value: unknown }
+>["value"];
+
+// Service labels appear in DDNS lists and selectors. User changes also affect
+// the homepage and sessions, and deleting a user can remove owned resources.
+export function invalidateAdmin(
+  client: QueryClient,
+  resource: string,
+  refetchType: "none" | "active",
+) {
+  const affected =
+    resource === "connected-services"
+      ? ["connected-services", "ddns-profiles", "ddns"]
+      : resource === "ddns" || resource === "ddns-profiles"
+        ? ["ddns", "ddns-profiles"]
+        : [resource];
+  return client.invalidateQueries({
+    queryKey: ["admin"],
+    predicate: ({ queryKey }) => resource === "users" || affected.includes(String(queryKey[1])),
+    refetchType,
+  });
+}
+export function viewOptions<T extends object>(
+  resource: string,
+  action: string,
+  target: string,
+  read: () => Promise<Result<T>>,
+) {
+  return queryOptions({
+    queryKey: ["admin", resource, action, target],
+    // Explicit token checks must run on every visit, never on window focus.
+    staleTime: action === "revalidate" ? 0 : 15000,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    queryFn: async () => {
+      const result = await read();
+      if (result.kind !== "view")
+        throw new Error(result.kind === "error" ? result.message : "Unexpected redirect");
+      return result.value;
+    },
+  });
+}
+
+// Native POST responses can contain one-time credentials. Only seed GET views.
+export async function loadView<T extends object>(
+  client: QueryClient,
+  options: ReturnType<typeof viewOptions<T>>,
+  serverContext?: { submitted: boolean; data: T },
+) {
+  if (serverContext?.submitted) return serverContext.data;
+  if (serverContext) client.setQueryData(options.queryKey, serverContext.data);
+  else await client.fetchQuery(options);
+  return null;
+}
+
+type ViewProps<T extends object> = {
+  options: UseSuspenseQueryOptions<T, Error, T, string[]>;
+  component: ComponentType<{ initial: T }>;
+};
+export function QueryView<T extends object>({
+  submitted,
+  ...props
+}: ViewProps<T> & { submitted: T | null }) {
+  if (submitted) return <props.component initial={submitted} />;
+  return <ReadView {...props} />;
+}
+function ReadView<T extends object>({ options, component: View }: ViewProps<T>) {
+  const { data } = useSuspenseQuery(options);
+  return <View initial={data} />;
 }
 
 export function useAdminForm<T>(
+  resource: string,
   initial: T,
   save: (options: { data: FormData }) => Promise<Result<T>>,
   target: string,
@@ -27,8 +102,8 @@ export function useAdminForm<T>(
     mutationFn: (data: FormData) => submit({ data }),
     onSuccess: async (result) => {
       if (result.kind === "error") return;
-      await client.invalidateQueries({ queryKey: ["admin"] });
-      if (result.kind === "view") await router.invalidate();
+      // The form now shows the mutation result or navigates away. Refresh on the next read.
+      await invalidateAdmin(client, resource, "none");
       if (result.kind === "redirect") await router.navigate({ to: result.to });
     },
   });

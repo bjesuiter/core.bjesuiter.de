@@ -6,7 +6,12 @@ export function getRouter() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: 15000, retry: false } },
   });
-  const router = createRouter({ routeTree, context: { queryClient } });
+  // Mount uncontrolled fields only after stale queries have refreshed.
+  const router = createRouter({
+    defaultStaleReloadMode: "blocking",
+    routeTree,
+    context: { queryClient },
+  });
   setupRouterSsrQueryIntegration({ router, queryClient });
   return router;
 }
